@@ -16,7 +16,7 @@ Verified on the test TV (Tesla Q55E655GUS, Google TV on Android 14, MediaTek, HD
 
 - The effect attaches to audio session 0 (1 effect, enabled, seen in `dumpsys media.audio_flinger`).
 - It runs as a foreground service (`specialUse`).
-- Streaming apps are leveled: Nova TV and YouTube, confirmed by ear.
+- Streaming apps are leveled: Nova TV confirmed by ear with TV Leveler; YouTube confirmed earlier with the upstream dialogue-mode build (same session-0 path).
 - The screen (cursor, six cards, Output card) was confirmed on the TV.
 
 Not tested:
@@ -25,6 +25,7 @@ Not tested:
 - Other devices (a Xiaomi TV box and a Nova TV box are not yet tested).
 - The TV's own speakers with this effect.
 - Remote key mapping (see below).
+- Effect returns after a reboot or an app update (BOOT_COMPLETED to specialUse foreground service): implemented but not tested on the TV.
 
 ## What it cannot level
 
@@ -33,7 +34,7 @@ Not tested:
 
 ## Profiles
 
-Numbers are starting guesses, to be tuned by ear. Limiter: -2 dBFS. Three identical compressor bands (crossovers 250 Hz and 4 kHz).
+Fresh-install default: Medium. Numbers are starting guesses, to be tuned by ear. Limiter: -2 dBFS. Three identical compressor bands (crossovers 250 Hz and 4 kHz).
 
 | Profile | Threshold dB | Ratio | Makeup dB | Attack ms | Release ms | Notes |
 |---|---|---|---|---|---|---|
@@ -78,6 +79,8 @@ adb shell am start-foreground-service -n org.lukumaki.tvleveler/.LevelerService 
 
 Extras: `preset` (int 0..5, order as in the table), `enabled` (bool), and floats `comp_thr`, `comp_ratio`, `comp_makeup`, `comp_attack`, `comp_release`, `bass_thr_offset`, `bass_ratio_mult`, `lift` (Voice), `bass_cut` (Bass), `lim_thr`, `input_gain`. Values are saved. Add `--ez restart true` to rebuild the effect.
 
+Pass float keys with `--ef`. `--ei` also works for whole numbers; an extra of any other type (for example `--es`) is ignored, so it cannot zero a value. Sending `preset` re-applies the whole profile (including attack, release, Voice, Bass and bass threshold offset) before the float extras in the same command. The app's own Voice, Bass and on/off changes do not re-send `preset`, so adb-tuned values survive them.
+
 Reverts:
 
 - App settings: send `--ez enabled false`, or choose another `preset`; `adb shell pm clear org.lukumaki.tvleveler` resets all stored values.
@@ -90,6 +93,7 @@ Reverts:
 - Another app holding the effect conflicts with this one.
 - On Android 13+ the foreground notification may stay hidden: POST_NOTIFICATIONS is declared but not requested at runtime. The service still runs.
 - Existing installs keep their stored values after an update.
+- The foreground notification says "TV Leveler running" even when leveling is switched off (the service stays up so the effect can be switched back on).
 - Profile numbers are untuned.
 
 ## Credits and license

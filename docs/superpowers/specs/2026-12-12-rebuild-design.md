@@ -1,6 +1,6 @@
 # Rebuild: TV Leveler (design)
 
-Status: draft, waiting for approval. Date: 2026-12-12.
+Status: approved and implemented on branch `rebuild` (installed on the test TV). Date: 2026-12-12.
 
 ## Intent
 A non-root, system-wide "night mode" leveler for Android TV that tells the truth about where it works. The first version (an unchanged build of `colsonj/dialogue-mode`) proved the effect reaches streaming apps on a MediaTek board (Tesla Q55E655GUS, Android 14, MT5896) but gave no sign of what it covers, used Google TV Streamer checks that return nothing here, and had a flat grey menu with no visible cursor.
