@@ -1,19 +1,97 @@
-# Android TV volume leveler
+# TV Leveler
 
-**Status:** planning. No code yet. Base repo not chosen. See [docs/prior_art_comparison.md](docs/prior_art_comparison.md).
+Status: working on the maintainer's TV (one device tested so far).
 
-Evens out quiet dialogue and loud scenes for every app on the TV. It attaches Android's `DynamicsProcessing` effect to the global output mix (audio session 0). No root, no network permission, no analytics.
+TV Leveler is a volume leveler ("night mode") for Android TV. It evens out quiet dialogue and loud scenes for apps that play through Android's normal audio mixer. It attaches Android's `DynamicsProcessing` effect to the global output mix (audio session 0). No root, no network permission, no analytics.
 
 ## Requirements
 
-- Android TV with `libdynproc.so` present. Checked on the target TV.
-- **The TV must output PCM.** Dolby passthrough and tunneled audio skip the effect.
+- Android TV / Google TV, Android 9 or newer (minSdk 28).
+- The TV must output PCM. Dolby passthrough and tunneled audio skip the effect. On the test TV, Digital Audio Out was set to PCM and "Dolby surround output" to Never.
+- These are TV settings, not changed by the app. Reverts are listed under "Tuning over adb".
 
-## Tested on
+## Tested
 
-- Nothing yet. Target: Tesla Q55E655GUS, Google TV Android 14, HDMI ARC to a soundbar.
+Verified on the test TV (Tesla Q55E655GUS, Google TV on Android 14, MediaTek, HDMI ARC to a soundbar):
+
+- The effect attaches to audio session 0 (1 effect, enabled, seen in `dumpsys media.audio_flinger`).
+- It runs as a foreground service (`specialUse`).
+- Streaming apps are leveled: Nova TV and YouTube, confirmed by ear.
+- The screen (cursor, six cards, Output card) was confirmed on the TV.
+
+Not tested:
+
+- Operator apps such as Magenta TV and Vodafone TV (not installed on the test TV). Some may play tunneled and bypass the effect.
+- Other devices (a Xiaomi TV box and a Nova TV box are not yet tested).
+- The TV's own speakers with this effect.
+- Remote key mapping (see below).
+
+## What it cannot level
+
+- Live TV from the built-in tuner. The tuner app plays tunneled and the TV's own audio chain sends it to the speaker, SPDIF and ARC outputs without passing Android's mixer. Verified by reading the audio topology; not separately tested with TV speakers only.
+- The TV's own Auto Volume does not work over ARC. It exists only in the speaker and headphone chains (confirmed by ear on the soundbar). For this, the realistic option is a hardware compressor between TV and soundbar.
+
+## Profiles
+
+Numbers are starting guesses, to be tuned by ear. Limiter: -2 dBFS. Three identical compressor bands (crossovers 250 Hz and 4 kHz).
+
+| Profile | Threshold dB | Ratio | Makeup dB | Attack ms | Release ms | Notes |
+|---|---|---|---|---|---|---|
+| Light | -20 | 2:1 | 5 | 20 | 250 | |
+| Medium | -26 | 3:1 | 8 | 20 | 250 | |
+| Dialogue | -30 | 3:1 | 10 | 10 | 200 | Voice +3, Bass -3, bass threshold offset -3 |
+| Movie night | -38 | 6:1 | 16 | 20 | 300 | |
+| Autolevel | -24 | 2:1 | 6 | 150 | 1500 | |
+| Live TV | -30 | 4:1 | 8 | 5 | 400 | |
+
+## Screen and controls
+
+One screen with six cards: Status, Output, Profile, Voice, Bass, Board check.
+
+- Select on Status switches the leveler on or off.
+- Select on Profile, Voice or Bass enters adjust mode. Left/Right change the value. Back or Select leaves.
+- Voice: 0 to +10 dB. Bass: -12 to +6 dB. 1 dB steps, default 0. These are optional tone trims; the app is a level-evening leveler, not a dialogue enhancer.
+- Board check warns if another app holding the effect is installed (`local.dialoguemode`, `org.steadyvolume.tv`).
+
+Remote: the test remote is a Bluetooth "Smart BLE Remote". Its AUDIO button arrives as consumer-control scan code 0x000c00a3 (KEY_UNKNOWN). The vendor key layout is unreadable without root. Reassigning a button needs a mapper app; this is pending.
+
+## Build and install
+
+Needs the Android SDK and JDK 17+. The Gradle wrapper (8.10.2) is included.
+
+```
+./gradlew assembleDebug        # APK: app/build/outputs/apk/debug/app-debug.apk
+./gradlew testDebugUnitTest
+./gradlew lint
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb shell am start -n org.lukumaki.tvleveler/.MainActivity
+```
+
+Package `org.lukumaki.tvleveler`, label "TV Leveler", minSdk 28, targetSdk 34. Remove with `adb uninstall org.lukumaki.tvleveler`.
+
+## Tuning over adb
+
+```
+adb shell am start-foreground-service -n org.lukumaki.tvleveler/.LevelerService \
+  --ei preset 3 --ez enabled true --ef lift 0 --ef bass_cut 0
+```
+
+Extras: `preset` (int 0..5, order as in the table), `enabled` (bool), and floats `comp_thr`, `comp_ratio`, `comp_makeup`, `comp_attack`, `comp_release`, `bass_thr_offset`, `bass_ratio_mult`, `lift` (Voice), `bass_cut` (Bass), `lim_thr`, `input_gain`. Values are saved. Add `--ez restart true` to rebuild the effect.
+
+Reverts:
+
+- App settings: send `--ez enabled false`, or choose another `preset`; `adb shell pm clear org.lukumaki.tvleveler` resets all stored values.
+- Digital Audio Out back to Auto (a sounddb write; each write briefly crashed the TV sound service and dropped ARC on the test TV): `adb shell content update --uri content://com.mediatek.tv.agent.sounddb/input_source --bind common:s:Auto --where "_id=5"`
+- Surround output back to default: `adb shell settings delete global encoded_surround_output`
 
 ## Known limits
 
 - Session-0 effects are deprecated in Android. A firmware update may break them.
-- Another app holding the effect can conflict with this one.
+- Another app holding the effect conflicts with this one.
+- On Android 13+ the foreground notification may stay hidden: POST_NOTIFICATIONS is declared but not requested at runtime. The service still runs.
+- Existing installs keep their stored values after an update.
+- Profile numbers are untuned.
+
+## Credits and license
+
+MIT (see NOTICE). The sound engine is adapted from colsonj/dialogue-mode (MIT). The look is inspired by Seigiard/tv-steady-volume (MIT). Prior-art comparison: [docs/prior_art_comparison.md](docs/prior_art_comparison.md).
