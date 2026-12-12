@@ -8,6 +8,14 @@ import android.content.SharedPreferences;
 /** All tunable DSP parameters, persisted in SharedPreferences. */
 final class Params {
     static final String[] PRESET_NAMES = {"Light", "Medium", "Dialogue", "Movie night", "Autolevel", "Live TV"};
+    // Same order as PRESET_NAMES.
+    static final String[] PRESET_HINTS = {
+            "Mild leveling for music",
+            "Everyday leveling",
+            "Speech forward, bass trimmed",
+            "Strongest, quiet late-night viewing",
+            "Slow, evens out songs and autoplay",
+            "Fast, catches loud ads and jingles"};
     static final String[] FLOAT_KEYS = {
             "comp_thr", "comp_ratio", "comp_makeup", "comp_attack", "comp_release",
             "bass_thr_offset", "lift", "bass_cut", "lim_thr", "input_gain"};

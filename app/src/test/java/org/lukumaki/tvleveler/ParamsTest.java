@@ -150,4 +150,10 @@ public class ParamsTest {
         assertEquals(0, p.preset);
         org.junit.Assert.assertArrayEquals(TABLE[0], row(p), 0f);
     }
+
+    @Test
+    public void everyProfileHasAHint() {
+        assertEquals(Params.PRESET_NAMES.length, Params.PRESET_HINTS.length);
+        for (String h : Params.PRESET_HINTS) org.junit.Assert.assertFalse(h.trim().isEmpty());
+    }
 }
