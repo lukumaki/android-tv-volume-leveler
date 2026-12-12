@@ -5,7 +5,7 @@
 
     <string name="card_status">Status</string>
     <string name="card_output">Output</string>
-    <string name="card_strength">Strength</string>
+    <string name="card_profile">Profile</string>
     <string name="card_voice">Voice</string>
     <string name="card_bass">Bass</string>
     <string name="card_board">Board check</string>
@@ -21,7 +21,15 @@
     <string name="output_apps">Apps and streaming: covered</string>
     <string name="output_tuner">Built-in TV tuner channels: not covered</string>
 
-    <string name="strength_detail">How hard loud parts are squeezed</string>
+    <!-- One per Params.PRESET_NAMES entry, same order. -->
+    <string-array name="profile_hints">
+        <item>Mild leveling for music</item>
+        <item>Everyday leveling</item>
+        <item>Speech forward, bass trimmed</item>
+        <item>Strongest, quiet late-night viewing</item>
+        <item>Slow, evens out songs and autoplay</item>
+        <item>Fast, catches loud ads and jingles</item>
+    </string-array>
     <string name="voice_detail">Optional tone trim, 1 kHz to 4 kHz</string>
     <string name="bass_detail">Optional tone trim below 100 Hz</string>
     <string name="voice_value">%1$+.0f dB</string>

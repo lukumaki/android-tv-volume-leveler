@@ -30,7 +30,7 @@ public class MainActivity extends Activity {
     };
 
     private Params params;
-    private Card status, output, strength, voice, bass, board;
+    private Card status, output, profile, voice, bass, board;
     private Card[] cards;
 
     @Override
@@ -57,21 +57,22 @@ public class MainActivity extends Activity {
         root.addView(subtitle);
 
         output = new Card(this, R.string.card_output);
-        strength = new Card(this, R.string.card_strength);
+        profile = new Card(this, R.string.card_profile);
+        profile.value.setTextSize(24); // fits "◀ Movie night ▶" on one line
         voice = new Card(this, R.string.card_voice);
         bass = new Card(this, R.string.card_bass);
         board = new Card(this, R.string.card_board);
         board.value.setVisibility(View.GONE); // the check lines need the room
         board.detail.setTextSize(12);
-        cards = new Card[] {status, output, strength, voice, bass, board};
-        addRow(root, 1f, status, output, strength);
+        cards = new Card[] {status, output, profile, voice, bass, board};
+        addRow(root, 1f, status, output, profile);
         addRow(root, 1.3f, voice, bass, board); // taller: worst-case board check is ~11 lines
 
         status.setOnClickListener(v -> {
             params.enabled = !params.enabled;
             push();
         });
-        for (Card c : new Card[] {strength, voice, bass}) {
+        for (Card c : new Card[] {profile, voice, bass}) {
             c.setOnClickListener(v -> {
                 c.setAdjusting(!c.adjusting());
                 refresh();
@@ -130,9 +131,9 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Steps within the range and stops at the ends, no wrapping. Right = stronger preset / higher dB. */
+    /** Steps within the range and stops at the ends, no wrapping. Right = next profile / higher dB. */
     private void step(Card c, int dir) {
-        if (c == strength) {
+        if (c == profile) {
             int p = Math.max(0, Math.min(Params.PRESET_NAMES.length - 1, params.preset + dir));
             if (p == params.preset) return;
             params.applyPreset(p);
@@ -209,10 +210,11 @@ public class MainActivity extends Activity {
                 ? getString(R.string.detail_with_hint, getString(R.string.output_apps), getString(R.string.output_tuner))
                 : getString(R.string.output_apps));
 
-        setAdjustable(strength, Params.PRESET_NAMES[params.preset], R.string.strength_detail);
-        setAdjustable(voice, getString(R.string.voice_value, params.lift), R.string.voice_detail);
+        setAdjustable(profile, Params.PRESET_NAMES[params.preset],
+                getResources().getStringArray(R.array.profile_hints)[params.preset]);
+        setAdjustable(voice, getString(R.string.voice_value, params.lift), getString(R.string.voice_detail));
         setAdjustable(bass, params.bassCut == 0f ? getString(R.string.bass_off)
-                : getString(R.string.bass_value, params.bassCut), R.string.bass_detail);
+                : getString(R.string.bass_value, params.bassCut), getString(R.string.bass_detail));
 
         BoardCheck.Inputs in = new BoardCheck.Inputs();
         in.socMaker = soc;
@@ -238,9 +240,9 @@ public class MainActivity extends Activity {
         board.detail.setText(sb);
     }
 
-    private void setAdjustable(Card c, String value, int detailRes) {
+    private void setAdjustable(Card c, String value, String detail) {
         c.value.setText(c.adjusting() ? getString(R.string.adjust_value, value) : value);
-        c.detail.setText(getString(R.string.detail_with_hint, getString(detailRes),
+        c.detail.setText(getString(R.string.detail_with_hint, detail,
                 getString(c.adjusting() ? R.string.hint_adjusting : R.string.hint_select)));
     }
 }

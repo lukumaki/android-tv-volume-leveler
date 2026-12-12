@@ -33,13 +33,22 @@ public class ParamsTest {
     }
 
     @Test
-    public void compressorBandsAreIdenticalByDefaultAndForEveryPreset() {
+    public void bandsIdenticalForEveryProfileExceptDialogueBass() {
         Params p = new Params();
-        p.applyPreset(p.preset);
-        assertBandsIdentical(p);
+        assertBandsIdentical(p); // defaults before any profile
         for (int i = 0; i < Params.PRESET_NAMES.length; i++) {
             p.applyPreset(i);
-            assertBandsIdentical(p);
+            float[][] b = Params.mbcBands(p);
+            float[] want = {p.compAttack, p.compRelease, p.compRatio, p.compThr, p.compMakeup};
+            org.junit.Assert.assertArrayEquals(want, b[1], 0f);
+            org.junit.Assert.assertArrayEquals(want, b[2], 0f);
+            if (i == 2) {
+                float[] bass = want.clone();
+                bass[3] -= 3f; // Dialogue: only the bass threshold is 3 dB lower
+                org.junit.Assert.assertArrayEquals(bass, b[0], 0f);
+            } else {
+                org.junit.Assert.assertArrayEquals(want, b[0], 0f);
+            }
         }
     }
 
@@ -59,28 +68,46 @@ public class ParamsTest {
         assertEquals(1f, p.bassRatioMult, 0f);
     }
 
+    private static final float[][] TABLE = {
+            // thr, ratio, makeup, attack, release, lift, bassCut, bassThrOffset
+            {-20f, 2f, 5f, 20f, 250f, 0f, 0f, 0f},
+            {-26f, 3f, 8f, 20f, 250f, 0f, 0f, 0f},
+            {-30f, 3f, 10f, 10f, 200f, 3f, -3f, -3f},
+            {-38f, 6f, 16f, 20f, 300f, 0f, 0f, 0f},
+            {-24f, 2f, 6f, 150f, 1500f, 0f, 0f, 0f},
+            {-30f, 4f, 8f, 5f, 400f, 0f, 0f, 0f}};
+
+    private static float[] row(Params p) {
+        return new float[] {p.compThr, p.compRatio, p.compMakeup, p.compAttack, p.compRelease,
+                p.lift, p.bassCut, p.bassThrOffset};
+    }
+
     @Test
-    public void presetsLeaveVoiceAndBassAlone() {
+    public void everyProfileSetsExactlyTheTable() {
+        assertEquals(TABLE.length, Params.PRESET_NAMES.length);
+        org.junit.Assert.assertArrayEquals(new String[] {"Light", "Medium", "Dialogue", "Movie night",
+                "Autolevel", "Live TV"}, Params.PRESET_NAMES);
         Params p = new Params();
-        p.lift = 7f;
-        p.bassCut = -5f;
-        for (int i = 0; i < Params.PRESET_NAMES.length; i++) {
+        for (int i = 0; i < TABLE.length; i++) {
             p.applyPreset(i);
-            assertEquals(7f, p.lift, 0f);
-            assertEquals(-5f, p.bassCut, 0f);
+            assertEquals(i, p.preset);
+            org.junit.Assert.assertArrayEquals(TABLE[i], row(p), 0f);
+            assertEquals(-2f, p.limThr, 0f); // limiter untouched
         }
     }
 
     @Test
-    public void presetsMatchTable() {
-        float[][] rows = {{-20f, 2f, 5f}, {-26f, 3f, 8f}, {-32f, 4f, 12f}, {-38f, 6f, 16f}};
+    public void onlyDialogueSetsTrims() {
         Params p = new Params();
-        for (int i = 0; i < rows.length; i++) {
+        for (int i = 0; i < Params.PRESET_NAMES.length; i++) {
+            p.lift = 7f; // stale trims from an earlier profile or the UI get replaced
+            p.bassCut = -9f;
+            p.bassThrOffset = 5f;
             p.applyPreset(i);
-            assertEquals(i, p.preset);
-            assertEquals(rows[i][0], p.compThr, 0f);
-            assertEquals(rows[i][1], p.compRatio, 0f);
-            assertEquals(rows[i][2], p.compMakeup, 0f);
+            boolean dialogue = i == 2;
+            assertEquals(dialogue ? 3f : 0f, p.lift, 0f);
+            assertEquals(dialogue ? -3f : 0f, p.bassCut, 0f);
+            assertEquals(dialogue ? -3f : 0f, p.bassThrOffset, 0f);
         }
     }
 
@@ -103,12 +130,10 @@ public class ParamsTest {
     public void applyPresetClampsOutOfRange() {
         Params p = new Params();
         p.applyPreset(9);
-        assertEquals(3, p.preset);
-        assertEquals(-38f, p.compThr, 0f);
-        assertEquals(16f, p.compMakeup, 0f);
+        assertEquals(5, p.preset);
+        org.junit.Assert.assertArrayEquals(TABLE[5], row(p), 0f);
         p.applyPreset(-5);
         assertEquals(0, p.preset);
-        assertEquals(-20f, p.compThr, 0f);
-        assertEquals(5f, p.compMakeup, 0f);
+        org.junit.Assert.assertArrayEquals(TABLE[0], row(p), 0f);
     }
 }

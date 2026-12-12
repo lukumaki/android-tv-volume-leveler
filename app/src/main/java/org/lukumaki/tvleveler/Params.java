@@ -7,7 +7,7 @@ import android.content.SharedPreferences;
 
 /** All tunable DSP parameters, persisted in SharedPreferences. */
 final class Params {
-    static final String[] PRESET_NAMES = {"Light", "Medium", "Strong", "Max"};
+    static final String[] PRESET_NAMES = {"Light", "Medium", "Dialogue", "Movie night", "Autolevel", "Live TV"};
     static final String[] FLOAT_KEYS = {
             "comp_thr", "comp_ratio", "comp_makeup", "comp_attack", "comp_release",
             "bass_thr_offset", "bass_ratio_mult", "lift", "bass_cut", "lim_thr", "input_gain"};
@@ -21,26 +21,37 @@ final class Params {
     float compMakeup;     // dB, gain added back after compression (lifts quiet passages)
     float compAttack = 20f;   // ms
     float compRelease = 250f; // ms
-    float bassThrOffset = 0f;   // adb tuning only: bass band threshold offset; 0 = same as other bands
+    float bassThrOffset = 0f;   // bass band threshold offset; 0 = same as other bands; profiles set it (Dialogue -3)
     float bassRatioMult = 1.0f; // adb tuning only: bass band ratio multiplier; 1 = same as other bands
 
-    float lift = 0f;    // dB, optional tone trim centred on 1-4 kHz (Voice card), UI range 0..+10, flat by default; presets do not change it
-    float bassCut = 0f;   // dB, optional tone trim below 100 Hz (Bass card), UI range -12..+6, 0 = off (flat); presets do not change it
+    float lift = 0f;    // dB, optional tone trim centred on 1-4 kHz (Voice card), UI range 0..+10; profiles set it (0 except Dialogue)
+    float bassCut = 0f;   // dB, optional tone trim below 100 Hz (Bass card), UI range -12..+6, 0 = off (flat); profiles set it (0 except Dialogue)
     float limThr = -2f;   // dBFS, final peak limiter
     float inputGain = 0f; // dB
 
+    /** Use-case profiles: full configs. Starting guesses, to be tuned by ear. */
+    private static final float[][] PROFILES = {
+            // thr, ratio, makeup, attack, release, lift, bassCut, bassThrOffset
+            {-20f, 2f, 5f, 20f, 250f, 0f, 0f, 0f},     // Light
+            {-26f, 3f, 8f, 20f, 250f, 0f, 0f, 0f},     // Medium
+            {-30f, 3f, 10f, 10f, 200f, 3f, -3f, -3f},  // Dialogue
+            {-38f, 6f, 16f, 20f, 300f, 0f, 0f, 0f},    // Movie night
+            {-24f, 2f, 6f, 150f, 1500f, 0f, 0f, 0f},   // Autolevel
+            {-30f, 4f, 8f, 5f, 400f, 0f, 0f, 0f}};     // Live TV
+
+    /** Loads a whole profile (clamped to 0..5), including the Voice/Bass trims and bass threshold offset. */
     void applyPreset(int p) {
-        p = Math.max(0, Math.min(3, p));
+        p = Math.max(0, Math.min(PROFILES.length - 1, p));
         preset = p;
-        float[][] table = {
-                // thr, ratio, makeup
-                {-20f, 2f, 5f},
-                {-26f, 3f, 8f},
-                {-32f, 4f, 12f},
-                {-38f, 6f, 16f}};
-        compThr = table[p][0];
-        compRatio = table[p][1];
-        compMakeup = table[p][2];
+        float[] r = PROFILES[p];
+        compThr = r[0];
+        compRatio = r[1];
+        compMakeup = r[2];
+        compAttack = r[3];
+        compRelease = r[4];
+        lift = r[5];
+        bassCut = r[6];
+        bassThrOffset = r[7];
     }
 
     /** One 1 dB step: snap to whole dB (Math.round, halves round up), add dir, clamp. No wrap. */
@@ -48,7 +59,7 @@ final class Params {
         return Math.max(min, Math.min(max, Math.round(v) + dir));
     }
 
-    /** Per MBC band (0 bass, 1 mid, 2 high): {attack, release, ratio, threshold, makeup}. Bands are identical unless the adb-only bass tuning is set. */
+    /** Per MBC band (0 bass, 1 mid, 2 high): {attack, release, ratio, threshold, makeup}. Bands are identical unless the bass offset/multiplier is set (Dialogue, or adb tuning). */
     static float[][] mbcBands(Params p) {
         float[][] b = new float[3][];
         for (int i = 0; i < 3; i++) {
