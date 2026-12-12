@@ -34,8 +34,8 @@ A non-root, system-wide "night mode" leveler for Android TV that tells the truth
 - **Status:** big ON/OFF toggle (Select toggles). Line below: "Effect attached, control granted" or the failure text.
 - **Output:** active route read from `AudioManager.getDevices(GET_DEVICES_OUTPUTS)` (TV speakers / HDMI ARC / HDMI eARC / SPDIF / Bluetooth / USB). Below it a coverage line: apps through Android's mixer: covered; on a MediaTek board, built-in tuner channels: not covered.
 - **Strength:** Light / Medium / Strong / Max (dialogue-mode presets), Left/Right changes it.
-- **Voice:** speech boost, 0 to 9 dB in 1.5 dB steps (as upstream).
-- **Bass:** bass cut, 0 to -12 dB in 3 dB steps (as upstream).
+- **Voice:** speech boost, 0 to +10 dB in 1 dB steps, default 0 (user request after the first TV look; upstream used 0 to 9 in 1.5).
+- **Bass:** bass cut or boost, -12 to +6 dB in 1 dB steps, default 0 = off (user request; upstream cut only, 0 to -12 in 3). Presets do not change Voice or Bass.
 - **Board check:** read-only checks that work without the Streamer's Dolby keys: SoC maker, effect library visible, session-0 attach and control, surround mode (public API, Android 12+), system sounds. Items it cannot read say "check manually".
 - **Cursor:** focused card gets a 4 dp white border, scales up about 4%, brighter glass; unfocused cards dim. Selected value shown by text and a filled accent, never by colour alone.
 - **Glass (my call):** translucent fill, 1 dp light edge, soft top highlight, over a dark blue-teal gradient. No real background blur (not reliable on TV firmware).

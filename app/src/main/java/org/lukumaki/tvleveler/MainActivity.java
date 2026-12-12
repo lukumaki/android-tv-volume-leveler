@@ -137,11 +137,11 @@ public class MainActivity extends Activity {
             if (p == params.preset) return;
             params.applyPreset(p);
         } else if (c == voice) {
-            float v = Params.step2(params.lift, dir, 0f, 10f);
+            float v = Params.stepDb(params.lift, dir, 0f, 10f);
             if (v == params.lift) return;
             params.lift = v;
         } else {
-            float v = Params.step2(params.bassCut, dir, -12f, 6f);
+            float v = Params.stepDb(params.bassCut, dir, -12f, 6f);
             if (v == params.bassCut) return;
             params.bassCut = v;
         }

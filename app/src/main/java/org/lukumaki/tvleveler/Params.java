@@ -24,8 +24,8 @@ final class Params {
     float bassThrOffset = -3f; // bass band threshold relative to compThr
     float bassRatioMult = 1.0f;
 
-    float lift = 2f;    // dB, speech-band EQ boost (1-4 kHz)
-    float bassCut = -3f;  // dB EQ gain below 100 Hz: negative cuts (low end carries through walls), positive boosts, 0 = off
+    float lift = 0f;    // dB, speech-band EQ boost (1-4 kHz), UI range 0..+10; presets do not change it
+    float bassCut = 0f;   // dB EQ gain below 100 Hz, UI range -12..+6: negative cuts (low end carries through walls), positive boosts, 0 = off; presets do not change it
     float limThr = -2f;   // dBFS, final peak limiter
     float inputGain = 0f; // dB
 
@@ -43,9 +43,9 @@ final class Params {
         compMakeup = table[p][2];
     }
 
-    /** One 2 dB step: snap to the 2 dB grid (Math.round(v / 2) * 2, halves round up), add dir * 2, clamp. */
-    static float step2(float v, int dir, float min, float max) {
-        return Math.max(min, Math.min(max, Math.round(v / 2f) * 2f + 2f * dir));
+    /** One 1 dB step: snap to whole dB (Math.round, halves round up), add dir, clamp. No wrap. */
+    static float stepDb(float v, int dir, float min, float max) {
+        return Math.max(min, Math.min(max, Math.round(v) + dir));
     }
 
     static Params load(Context c) {
