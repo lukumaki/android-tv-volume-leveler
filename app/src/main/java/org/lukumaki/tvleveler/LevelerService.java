@@ -30,6 +30,13 @@ public class LevelerService extends Service {
     static final String EXTRA_RESTART = "restart";
     private static final String CHANNEL = "dsp";
     private static final long WATCHDOG_MS = 15_000;
+    private static final long WATCHDOG_BACKOFF_MS = 60_000;
+    private static final int BACKOFF_AFTER = 2;
+
+    /** Re-attach interval: slows down once re-attaching has failed to win control this many times in a row. */
+    static long nextWatchdogDelay(int failures) {
+        return failures >= BACKOFF_AFTER ? WATCHDOG_BACKOFF_MS : WATCHDOG_MS;
+    }
 
     static volatile LevelerService instance;
 
@@ -37,6 +44,7 @@ public class LevelerService extends Service {
     private final DspEngine engine = new DspEngine();
     private Params params;
     private AudioManager audio;
+    private int watchdogFailures; // consecutive re-attaches that still left us without control
     private boolean devicesPrimed; // first callback just lists existing devices
 
     private final Runnable watchdog = new Runnable() {
@@ -46,7 +54,8 @@ public class LevelerService extends Service {
                 Log.w(DspEngine.TAG, "watchdog: effect missing or lost control, re-attaching");
                 engine.start(params);
             }
-            handler.postDelayed(this, WATCHDOG_MS);
+            watchdogFailures = engine.isAttached() && engine.hasControl() ? 0 : watchdogFailures + 1;
+            handler.postDelayed(this, nextWatchdogDelay(watchdogFailures));
         }
     };
 
@@ -144,6 +153,7 @@ public class LevelerService extends Service {
     }
 
     String status() {
+        if (watchdogFailures >= BACKOFF_AFTER) return "Another app holds the audio effect";
         return engine.status() + (engine.hasControl() || !engine.isAttached() ? "" : " (lost control)");
     }
 
