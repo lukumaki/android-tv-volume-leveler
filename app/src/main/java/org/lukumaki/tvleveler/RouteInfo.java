@@ -18,7 +18,7 @@ final class RouteInfo {
 
     static RouteInfo from(int[] outputTypes, String socMaker) {
         int best = NAMES.length;
-        for (int t : outputTypes) best = Math.min(best, rank(t));
+        if (outputTypes != null) for (int t : outputTypes) best = Math.min(best, rank(t));
         String name = best < NAMES.length ? NAMES[best] : "No output detected";
         // Verified on the MediaTek TV: built-in tuner channels bypass this effect on every output.
         boolean tuner = socMaker != null && socMaker.toLowerCase(java.util.Locale.ROOT).contains("mediatek");

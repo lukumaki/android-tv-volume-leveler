@@ -88,4 +88,11 @@ public class BoardCheckTest {
         in.socMaker = null;
         assertEquals(1, count(BoardCheck.evaluate(in), BoardCheck.Level.UNKNOWN));
     }
+
+    @Test
+    public void nullConflictingPackagesIsTreatedAsEmpty() {
+        BoardCheck.Inputs in = good();
+        in.conflictingPackages = null;
+        assertEquals(false, has(BoardCheck.evaluate(in), BoardCheck.Level.WARN, "uninstall"));
+    }
 }

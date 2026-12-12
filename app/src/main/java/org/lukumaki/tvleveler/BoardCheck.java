@@ -28,7 +28,7 @@ final class BoardCheck {
 
     static List<Line> evaluate(Inputs in) {
         List<Line> l = new ArrayList<>();
-        for (String pkg : in.conflictingPackages) {
+        if (in.conflictingPackages != null) for (String pkg : in.conflictingPackages) {
             l.add(new Line(Level.WARN, pkg + " is installed. Uninstall it: two effects would stack."));
         }
         if (!in.effectAttached) {

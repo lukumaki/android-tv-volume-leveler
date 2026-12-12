@@ -37,4 +37,11 @@ public class RouteInfoTest {
         assertFalse(RouteInfo.from(t, "Amlogic").tunerNotCovered);
         assertFalse(RouteInfo.from(t, null).tunerNotCovered);
     }
+
+    @Test
+    public void nullArrayGivesNoOutput() {
+        RouteInfo r = RouteInfo.from(null, "MediaTek");
+        assertEquals("No output detected", r.routeName);
+        assertTrue(r.tunerNotCovered);
+    }
 }
