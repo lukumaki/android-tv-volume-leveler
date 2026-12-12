@@ -1,0 +1,7 @@
+TV Leveler uses ideas and code from these MIT-licensed projects:
+
+- colsonj/dialogue-mode (https://github.com/colsonj/dialogue-mode), MIT.
+  Source of the sound engine (DynamicsProcessing on audio session 0), and
+  of the banner and icon images.
+- Seigiard/tv-steady-volume (https://github.com/Seigiard/tv-steady-volume), MIT.
+  Look and layout ideas.
