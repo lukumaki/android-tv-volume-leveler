@@ -65,7 +65,6 @@ public class ParamsTest {
         assertEquals(0f, p.lift, 0f);
         assertEquals(0f, p.bassCut, 0f);
         assertEquals(0f, p.bassThrOffset, 0f);
-        assertEquals(1f, p.bassRatioMult, 0f);
     }
 
     private static final float[][] TABLE = {

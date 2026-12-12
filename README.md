@@ -77,7 +77,7 @@ adb shell am start-foreground-service -n org.lukumaki.tvleveler/.LevelerService 
   --ei preset 3 --ez enabled true --ef lift 0 --ef bass_cut 0
 ```
 
-Extras: `preset` (int 0..5, order as in the table), `enabled` (bool), and floats `comp_thr`, `comp_ratio`, `comp_makeup`, `comp_attack`, `comp_release`, `bass_thr_offset`, `bass_ratio_mult`, `lift` (Voice), `bass_cut` (Bass), `lim_thr`, `input_gain`. Values are saved. Add `--ez restart true` to rebuild the effect.
+Extras: `preset` (int 0..5, order as in the table), `enabled` (bool), and floats `comp_thr`, `comp_ratio`, `comp_makeup`, `comp_attack`, `comp_release`, `bass_thr_offset`, `lift` (Voice), `bass_cut` (Bass), `lim_thr`, `input_gain`. Values are saved. Add `--ez restart true` to rebuild the effect.
 
 Pass float keys with `--ef`. `--ei` also works for whole numbers; an extra of any other type (for example `--es`) is ignored, so it cannot zero a value. Sending `preset` re-applies the whole profile (including attack, release, Voice, Bass and bass threshold offset) before the float extras in the same command. The app's own Voice, Bass and on/off changes do not re-send `preset`, so adb-tuned values survive them.
 
