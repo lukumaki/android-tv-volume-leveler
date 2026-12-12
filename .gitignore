@@ -1,0 +1,7 @@
+.handoff/
+.superpowers/
+.claude/
+*.jks
+build/
+.gradle/
+local.properties

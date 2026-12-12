@@ -1,0 +1,62 @@
+# Rebuild: TV Leveler (design)
+
+Status: draft, waiting for approval. Date: 2026-12-12.
+
+## Intent
+A non-root, system-wide "night mode" leveler for Android TV that tells the truth about where it works. The first version (an unchanged build of `colsonj/dialogue-mode`) proved the effect reaches streaming apps on a MediaTek board (Tesla Q55E655GUS, Android 14, MT5896) but gave no sign of what it covers, used Google TV Streamer checks that return nothing here, and had a flat grey menu with no visible cursor.
+
+## Goals
+- One screen, glass cards, one per section, with an unmistakable cursor.
+- Detect the active output route and the state of the effect, and show them in plain words.
+- Say clearly when audio is NOT covered (the built-in tuner on this board), instead of showing "ON".
+- Keep dialogue-mode's sound engine (3-band compressor, speech lift, bass cut, limiter, input gain).
+- New repo `lukumaki/android-tv-volume-leveler`, MIT, credits to both upstream authors.
+
+## Non-goals
+- Leveling the built-in tuner over ARC/eARC/SPDIF. Verified impossible in software on this board (see `docs/tv_sound_settings_map.md` 2h, 2i).
+- Capturing and replaying audio; root; writing any TV setting (sound database writes crashed the TV sound service).
+- Quick panel over video (Seigiard's mic-button panel), release/attack controls, new DSP. Possible later.
+
+## Anti-goals
+- Reporting "ON" while the user's source is not being processed.
+- Any INTERNET permission, analytics, or TV setting writes.
+
+## Approaches considered
+1. Fork dialogue-mode on GitHub: free history and credit, but stays a labelled fork with its raw-SDK build script.
+2. **New repo: dialogue-mode engine + Seigiard-style structure and look (chosen by the user).** Clean history, Gradle, tests, CI, ADRs; both licences kept in NOTICE.
+3. Start from tv-steady-volume: best look and layout, but a single full-band compressor; the 3-band engine would be ported back.
+
+## The screen (one screen, 2 rows x 3 cards, D-pad navigable)
+```
+[ Status ]    [ Output ]     [ Strength ]
+[ Voice  ]    [ Bass   ]     [ Board check ]
+```
+- **Status:** big ON/OFF toggle (Select toggles). Line below: "Effect attached, control granted" or the failure text.
+- **Output:** active route read from `AudioManager.getDevices(GET_DEVICES_OUTPUTS)` (TV speakers / HDMI ARC / HDMI eARC / SPDIF / Bluetooth / USB). Below it a coverage line: apps through Android's mixer: covered; on a MediaTek board, built-in tuner channels: not covered.
+- **Strength:** Light / Medium / Strong / Max (dialogue-mode presets), Left/Right changes it.
+- **Voice:** speech boost, 0 to 9 dB in 1.5 dB steps (as upstream).
+- **Bass:** bass cut, 0 to -12 dB in 3 dB steps (as upstream).
+- **Board check:** read-only checks that work without the Streamer's Dolby keys: SoC maker, effect library visible, session-0 attach and control, surround mode (public API, Android 12+), system sounds. Items it cannot read say "check manually".
+- **Cursor:** focused card gets a 4 dp white border, scales up about 4%, brighter glass; unfocused cards dim. Selected value shown by text and a filled accent, never by colour alone.
+- **Glass (my call):** translucent fill, 1 dp light edge, soft top highlight, over a dark blue-teal gradient. No real background blur (not reliable on TV firmware).
+
+## Constraints
+- minSdk 28, targetSdk 30 (same reason as upstream steady-volume ADR: avoids the foreground-service type requirement; revisit only for a Play release). My call.
+- No INTERNET permission, no dependencies, small APK.
+- Same remote tuning over adb as upstream (extras `enabled`, `input_gain`, ...), so listening tests stay scriptable.
+- Boot receiver + foreground service kept (effect returns after reboot).
+- Repo hygiene: git identity `lukumaki <235595172+lukumaki@users.noreply.github.com>`; no TV IP addresses, serials or device identifiers in committed files; README lists tested devices, the PCM requirement and known limits, with verified-on-TV separate from documented-only.
+
+## Build and test
+- Gradle, JDK 21 here, Android SDK at `~/Android/Sdk` (platform 34, build-tools 35/36).
+- Unit tests for presets/params and for the route-to-verdict function (pure function: list of device types + SoC maker -> status text).
+- On-TV check, small steps: install the APK (revert: `adb uninstall`), confirm one effect on session 0 with `dumpsys media.audio_flinger`, then ear-check on YouTube. Uninstall the old `local.dialoguemode` app first so two effects do not stack.
+
+## Repo plan (my calls, user can change)
+- Name `lukumaki/android-tv-volume-leveler`, created **private**; the user makes it public.
+- Existing `docs/` research notes move into the repo only after they are checked for device identifiers.
+- First commit only after the user asks.
+- Package id `org.lukumaki.tvleveler`, app label "TV Leveler" (builder may rename).
+
+## Left to the builder
+Exact colours and spacing, focus animation timing, card sizes for 1080p vs 4K, strings (English; Greek menu text is the TV's, not the app's), icon/banner art.
