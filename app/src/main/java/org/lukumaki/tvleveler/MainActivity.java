@@ -157,9 +157,6 @@ public class MainActivity extends Activity {
         Intent extras = new Intent();
         if (withPreset) extras.putExtra("preset", params.preset);
         extras.putExtra("enabled", params.enabled);
-        extras.putExtra("comp_thr", params.compThr);
-        extras.putExtra("comp_ratio", params.compRatio);
-        extras.putExtra("comp_makeup", params.compMakeup);
         extras.putExtra("lift", params.lift);
         extras.putExtra("bass_cut", params.bassCut);
         LevelerService.send(this, extras);

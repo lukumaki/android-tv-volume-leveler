@@ -115,12 +115,9 @@ public class LevelerService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && intent.getExtras() != null) {
-            if (intent.hasExtra("preset")) params.applyPreset(intent.getIntExtra("preset", params.preset));
-            if (intent.hasExtra("enabled")) params.enabled = intent.getBooleanExtra("enabled", true);
-            for (String key : Params.FLOAT_KEYS) {
-                Object v = intent.getExtras().get(key); // a wrongly typed extra (e.g. --ei, --es) must not zero the value
-                if (v instanceof Number) params.set(key, ((Number) v).floatValue());
-            }
+            java.util.Map<String, Object> extras = new java.util.HashMap<>();
+            for (String key : intent.getExtras().keySet()) extras.put(key, intent.getExtras().get(key));
+            params.applyExtras(extras);
             params.save(this);
             if (intent.getBooleanExtra(EXTRA_RESTART, false)) engine.start(params);
             else engine.apply(params);

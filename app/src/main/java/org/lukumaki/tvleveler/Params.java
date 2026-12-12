@@ -19,6 +19,10 @@ final class Params {
     static final String[] FLOAT_KEYS = {
             "comp_thr", "comp_ratio", "comp_makeup", "comp_attack", "comp_release",
             "bass_thr_offset", "lift", "bass_cut", "lim_thr", "input_gain"};
+    // {min, max} per FLOAT_KEYS entry, same order. Values outside are clamped; NaN/infinity are ignored.
+    private static final float[][] RANGES = {
+            {-60f, 0f}, {1f, 20f}, {0f, 30f}, {0.1f, 500f}, {10f, 5000f},
+            {-12f, 12f}, {0f, 10f}, {-12f, 6f}, {-20f, 0f}, {-30f, 10f}};
 
     boolean enabled = true;
     int preset = 1; // fresh install: Medium
@@ -76,21 +80,30 @@ final class Params {
         return b;
     }
 
+    /** Clamps v into the key's range; returns old if v is NaN/infinite or the key is unknown. */
+    private static float fit(String key, float v, float old) {
+        if (Float.isNaN(v) || Float.isInfinite(v)) return old;
+        for (int i = 0; i < FLOAT_KEYS.length; i++) {
+            if (FLOAT_KEYS[i].equals(key)) return Math.max(RANGES[i][0], Math.min(RANGES[i][1], v));
+        }
+        return old;
+    }
+
     static Params load(Context c) {
         SharedPreferences sp = prefs(c);
         Params p = new Params();
         p.applyPreset(sp.getInt("preset", 1));
         p.enabled = sp.getBoolean("enabled", true);
-        p.compThr = sp.getFloat("comp_thr", p.compThr);
-        p.compRatio = sp.getFloat("comp_ratio", p.compRatio);
-        p.compMakeup = sp.getFloat("comp_makeup", p.compMakeup);
-        p.compAttack = sp.getFloat("comp_attack", p.compAttack);
-        p.compRelease = sp.getFloat("comp_release", p.compRelease);
-        p.bassThrOffset = sp.getFloat("bass_thr_offset", p.bassThrOffset);
-        p.lift = sp.getFloat("lift", p.lift);
-        p.bassCut = sp.getFloat("bass_cut", p.bassCut);
-        p.limThr = sp.getFloat("lim_thr", p.limThr);
-        p.inputGain = sp.getFloat("input_gain", p.inputGain);
+        p.compThr = fit("comp_thr", sp.getFloat("comp_thr", p.compThr), p.compThr);
+        p.compRatio = fit("comp_ratio", sp.getFloat("comp_ratio", p.compRatio), p.compRatio);
+        p.compMakeup = fit("comp_makeup", sp.getFloat("comp_makeup", p.compMakeup), p.compMakeup);
+        p.compAttack = fit("comp_attack", sp.getFloat("comp_attack", p.compAttack), p.compAttack);
+        p.compRelease = fit("comp_release", sp.getFloat("comp_release", p.compRelease), p.compRelease);
+        p.bassThrOffset = fit("bass_thr_offset", sp.getFloat("bass_thr_offset", p.bassThrOffset), p.bassThrOffset);
+        p.lift = fit("lift", sp.getFloat("lift", p.lift), p.lift);
+        p.bassCut = fit("bass_cut", sp.getFloat("bass_cut", p.bassCut), p.bassCut);
+        p.limThr = fit("lim_thr", sp.getFloat("lim_thr", p.limThr), p.limThr);
+        p.inputGain = fit("input_gain", sp.getFloat("input_gain", p.inputGain), p.inputGain);
         return p;
     }
 
@@ -114,16 +127,28 @@ final class Params {
     /** Sets a raw value by its pref key (used for remote tuning over adb). */
     void set(String key, float v) {
         switch (key) {
-            case "comp_thr": compThr = v; break;
-            case "comp_ratio": compRatio = v; break;
-            case "comp_makeup": compMakeup = v; break;
-            case "comp_attack": compAttack = v; break;
-            case "comp_release": compRelease = v; break;
-            case "bass_thr_offset": bassThrOffset = v; break;
-            case "lift": lift = v; break;
-            case "bass_cut": bassCut = v; break;
-            case "lim_thr": limThr = v; break;
-            case "input_gain": inputGain = v; break;
+            case "comp_thr": compThr = fit(key, v, compThr); break;
+            case "comp_ratio": compRatio = fit(key, v, compRatio); break;
+            case "comp_makeup": compMakeup = fit(key, v, compMakeup); break;
+            case "comp_attack": compAttack = fit(key, v, compAttack); break;
+            case "comp_release": compRelease = fit(key, v, compRelease); break;
+            case "bass_thr_offset": bassThrOffset = fit(key, v, bassThrOffset); break;
+            case "lift": lift = fit(key, v, lift); break;
+            case "bass_cut": bassCut = fit(key, v, bassCut); break;
+            case "lim_thr": limThr = fit(key, v, limThr); break;
+            case "input_gain": inputGain = fit(key, v, inputGain); break;
+        }
+    }
+
+    /** Applies adb-style extras: profile first, then on/off, then float keys. Wrongly typed values are ignored. */
+    void applyExtras(java.util.Map<String, Object> extras) {
+        Object v = extras.get("preset");
+        if (v instanceof Number) applyPreset(((Number) v).intValue());
+        v = extras.get("enabled");
+        if (v instanceof Boolean) enabled = (Boolean) v;
+        for (String key : FLOAT_KEYS) {
+            v = extras.get(key);
+            if (v instanceof Number) set(key, ((Number) v).floatValue());
         }
     }
 
