@@ -13,7 +13,7 @@ final class Params {
             "bass_thr_offset", "bass_ratio_mult", "lift", "bass_cut", "lim_thr", "input_gain"};
 
     boolean enabled = true;
-    int preset = 3;
+    int preset = 1; // fresh install: Medium
 
     // Compressor, identical on all 3 bands so the leveler does not change the tone.
     float compThr;        // dBFS, level above which gain is reduced
@@ -73,7 +73,7 @@ final class Params {
     static Params load(Context c) {
         SharedPreferences sp = prefs(c);
         Params p = new Params();
-        p.applyPreset(sp.getInt("preset", 3));
+        p.applyPreset(sp.getInt("preset", 1));
         p.enabled = sp.getBoolean("enabled", true);
         p.compThr = sp.getFloat("comp_thr", p.compThr);
         p.compRatio = sp.getFloat("comp_ratio", p.compRatio);

@@ -40,9 +40,9 @@ final class BoardCheck {
         }
         switch (in.surroundMode) {
             case 1: l.add(new Line(Level.OK, "Surround is set to Never.")); break;
-            case 0: l.add(new Line(Level.WARN, "Surround is Auto. Set it to None so the soundbar gets stereo PCM.")); break;
+            case 0: l.add(new Line(Level.WARN, "Surround is Auto. Set it to Never so the soundbar gets stereo PCM.")); break;
             case 2:
-            case 3: l.add(new Line(Level.WARN, "Surround is forced on. Set it to None so the soundbar gets stereo PCM.")); break;
+            case 3: l.add(new Line(Level.WARN, "Surround is forced on. Set it to Never so the soundbar gets stereo PCM.")); break;
             default: l.add(new Line(Level.UNKNOWN, "Surround mode unknown: check manually.")); break;
         }
         switch (in.systemSounds) {

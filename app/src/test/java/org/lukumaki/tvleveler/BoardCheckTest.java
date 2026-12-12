@@ -66,7 +66,7 @@ public class BoardCheckTest {
         in.surroundMode = -1;
         assertTrue(has(BoardCheck.evaluate(in), BoardCheck.Level.UNKNOWN, "check manually"));
         in.surroundMode = 0;
-        assertTrue(has(BoardCheck.evaluate(in), BoardCheck.Level.WARN, "None"));
+        assertTrue(has(BoardCheck.evaluate(in), BoardCheck.Level.WARN, "Never"));
         in.surroundMode = 2;
         assertEquals(1, count(BoardCheck.evaluate(in), BoardCheck.Level.WARN));
         in.surroundMode = 3;

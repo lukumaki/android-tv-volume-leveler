@@ -112,6 +112,21 @@ public class ParamsTest {
     }
 
     @Test
+    public void everyFloatKeyReachesAField() {
+        for (String key : Params.FLOAT_KEYS) {
+            Params p = new Params();
+            String before = p.toString();
+            p.set(key, 123f);
+            org.junit.Assert.assertNotEquals(key, before, p.toString());
+        }
+    }
+
+    @Test
+    public void freshInstallDefaultsToMedium() {
+        assertEquals(1, new Params().preset);
+    }
+
+    @Test
     public void setUpdatesNamedField() {
         Params p = new Params();
         p.set("lift", 4.5f);

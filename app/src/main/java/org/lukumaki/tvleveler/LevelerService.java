@@ -2,6 +2,7 @@ package org.lukumaki.tvleveler;
 
 // Adapted from colsonj/dialogue-mode (MIT).
 
+import android.app.ForegroundServiceStartNotAllowedException;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -89,10 +90,21 @@ public class LevelerService extends Service {
                 .setOngoing(true)
                 .build();
         // specialUse exists from API 34; older platforms do not know the type bit, so they get the plain call.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
-        } else {
-            startForeground(1, n);
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+            } else {
+                startForeground(1, n);
+            }
+        } catch (IllegalStateException e) {
+            // API 31+: the system may refuse a foreground start (e.g. from the background); give up quietly.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                    && e instanceof ForegroundServiceStartNotAllowedException) {
+                Log.w(DspEngine.TAG, "foreground start not allowed, stopping", e);
+                stopSelf();
+                return;
+            }
+            throw e;
         }
 
         engine.start(params);
@@ -106,7 +118,8 @@ public class LevelerService extends Service {
             if (intent.hasExtra("preset")) params.applyPreset(intent.getIntExtra("preset", params.preset));
             if (intent.hasExtra("enabled")) params.enabled = intent.getBooleanExtra("enabled", true);
             for (String key : Params.FLOAT_KEYS) {
-                if (intent.hasExtra(key)) params.set(key, intent.getFloatExtra(key, 0f));
+                Object v = intent.getExtras().get(key); // a wrongly typed extra (e.g. --ei, --es) must not zero the value
+                if (v instanceof Number) params.set(key, ((Number) v).floatValue());
             }
             params.save(this);
             if (intent.getBooleanExtra(EXTRA_RESTART, false)) engine.start(params);

@@ -70,7 +70,7 @@ public class MainActivity extends Activity {
 
         status.setOnClickListener(v -> {
             params.enabled = !params.enabled;
-            push();
+            push(false);
         });
         for (Card c : new Card[] {profile, voice, bass}) {
             c.setOnClickListener(v -> {
@@ -137,6 +137,8 @@ public class MainActivity extends Activity {
             int p = Math.max(0, Math.min(Params.PRESET_NAMES.length - 1, params.preset + dir));
             if (p == params.preset) return;
             params.applyPreset(p);
+            push(true);
+            return;
         } else if (c == voice) {
             float v = Params.stepDb(params.lift, dir, 0f, 10f);
             if (v == params.lift) return;
@@ -146,14 +148,14 @@ public class MainActivity extends Activity {
             if (v == params.bassCut) return;
             params.bassCut = v;
         }
-        push();
+        push(false);
     }
 
-    /** Persists params and hands them to the service, as upstream dialogue-mode does. */
-    private void push() {
+    /** Persists params and sends them; preset only on a profile change, so adb-tuned values survive. */
+    private void push(boolean withPreset) {
         params.save(this);
         Intent extras = new Intent();
-        extras.putExtra("preset", params.preset);
+        if (withPreset) extras.putExtra("preset", params.preset);
         extras.putExtra("enabled", params.enabled);
         extras.putExtra("comp_thr", params.compThr);
         extras.putExtra("comp_ratio", params.compRatio);
