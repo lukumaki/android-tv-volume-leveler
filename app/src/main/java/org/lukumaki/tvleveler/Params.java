@@ -15,17 +15,17 @@ final class Params {
     boolean enabled = true;
     int preset = 3;
 
-    // Main compressor (applied per band, bass band gets extra squeeze).
+    // Compressor, identical on all 3 bands so the leveler does not change the tone.
     float compThr;        // dBFS, level above which gain is reduced
     float compRatio;      // N:1
-    float compMakeup;     // dB, gain added back after compression (lifts quiet dialogue)
+    float compMakeup;     // dB, gain added back after compression (lifts quiet passages)
     float compAttack = 20f;   // ms
     float compRelease = 250f; // ms
-    float bassThrOffset = -3f; // bass band threshold relative to compThr
-    float bassRatioMult = 1.0f;
+    float bassThrOffset = 0f;   // adb tuning only: bass band threshold offset; 0 = same as other bands
+    float bassRatioMult = 1.0f; // adb tuning only: bass band ratio multiplier; 1 = same as other bands
 
-    float lift = 0f;    // dB, speech-band EQ boost (1-4 kHz), UI range 0..+10; presets do not change it
-    float bassCut = 0f;   // dB EQ gain below 100 Hz, UI range -12..+6: negative cuts (low end carries through walls), positive boosts, 0 = off; presets do not change it
+    float lift = 0f;    // dB, optional tone trim centred on 1-4 kHz (Voice card), UI range 0..+10, flat by default; presets do not change it
+    float bassCut = 0f;   // dB, optional tone trim below 100 Hz (Bass card), UI range -12..+6, 0 = off (flat); presets do not change it
     float limThr = -2f;   // dBFS, final peak limiter
     float inputGain = 0f; // dB
 
@@ -46,6 +46,17 @@ final class Params {
     /** One 1 dB step: snap to whole dB (Math.round, halves round up), add dir, clamp. No wrap. */
     static float stepDb(float v, int dir, float min, float max) {
         return Math.max(min, Math.min(max, Math.round(v) + dir));
+    }
+
+    /** Per MBC band (0 bass, 1 mid, 2 high): {attack, release, ratio, threshold, makeup}. Bands are identical unless the adb-only bass tuning is set. */
+    static float[][] mbcBands(Params p) {
+        float[][] b = new float[3][];
+        for (int i = 0; i < 3; i++) {
+            b[i] = new float[] {p.compAttack, p.compRelease, p.compRatio, p.compThr, p.compMakeup};
+        }
+        b[0][2] *= p.bassRatioMult;
+        b[0][3] += p.bassThrOffset;
+        return b;
     }
 
     static Params load(Context c) {

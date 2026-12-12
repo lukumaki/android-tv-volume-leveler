@@ -22,8 +22,8 @@
     <string name="output_tuner">Built-in TV tuner channels: not covered</string>
 
     <string name="strength_detail">How hard loud parts are squeezed</string>
-    <string name="voice_detail">Speech boost</string>
-    <string name="bass_detail">Bass cut or boost below 100 Hz</string>
+    <string name="voice_detail">Optional tone trim, 1 kHz to 4 kHz</string>
+    <string name="bass_detail">Optional tone trim below 100 Hz</string>
     <string name="voice_value">%1$+.0f dB</string>
     <string name="bass_value">%1$+.0f dB</string>
     <string name="bass_off">off</string>

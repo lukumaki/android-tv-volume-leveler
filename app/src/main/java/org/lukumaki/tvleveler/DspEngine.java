@@ -14,13 +14,14 @@ import android.util.Log;
  * Wraps a DynamicsProcessing effect attached to audio session 0 (the global output mix),
  * so it processes audio from every app.
  *
- * Chain: input gain -> pre-EQ (bass cut/boost + speech lift) -> 3-band compressor -> peak limiter.
+ * A volume leveler, not a dialogue enhancer: the 3 compressor bands share one setting so the tone stays as mixed.
+ * Chain: input gain -> optional tone trims (Bass, Voice; flat by default) -> 3-band compressor -> peak limiter.
  */
 final class DspEngine {
     static final String TAG = "TVLeveler";
     private static final int CHANNELS = 2;
     private static final float[] EQ_CUTOFFS = {100f, 250f, 1000f, 4000f, 8000f, 20000f};
-    // Bands: bass/effects rumble, speech + most music, sibilance/air.
+    // Band split points; every band gets the same compressor settings (Params.mbcBands).
     private static final float[] MBC_CUTOFFS = {250f, 4000f, 20000f};
 
     private DynamicsProcessing dp;
@@ -76,8 +77,8 @@ final class DspEngine {
             float[] eqGain = {
                     p.bassCut,          // < 100 Hz
                     p.bassCut / 3f,     // 100-250 Hz
-                    p.lift * 0.3f,      // 250-1k (voice fundamentals)
-                    p.lift,             // 1k-4k (intelligibility)
+                    p.lift * 0.3f,      // 250-1k
+                    p.lift,             // 1k-4k (Voice trim centre)
                     p.lift * 0.4f,      // 4k-8k
                     0f};                // 8k+
             for (int i = 0; i < EQ_CUTOFFS.length; i++) {
@@ -86,12 +87,10 @@ final class DspEngine {
             dp.setPreEqAllChannelsTo(eq);
 
             Mbc mbc = new Mbc(true, true, MBC_CUTOFFS.length);
-            mbc.setBand(0, band(MBC_CUTOFFS[0], p.compAttack * 1.5f, p.compRelease * 1.2f,
-                    p.compRatio * p.bassRatioMult, p.compThr + p.bassThrOffset, p.compMakeup * 0.6f));
-            mbc.setBand(1, band(MBC_CUTOFFS[1], p.compAttack, p.compRelease,
-                    p.compRatio, p.compThr, p.compMakeup));
-            mbc.setBand(2, band(MBC_CUTOFFS[2], p.compAttack * 0.5f, p.compRelease * 0.8f,
-                    p.compRatio, p.compThr, p.compMakeup * 0.8f));
+            float[][] b = Params.mbcBands(p);
+            for (int i = 0; i < MBC_CUTOFFS.length; i++) {
+                mbc.setBand(i, band(MBC_CUTOFFS[i], b[i][0], b[i][1], b[i][2], b[i][3], b[i][4]));
+            }
             dp.setMbcAllChannelsTo(mbc);
 
             // Linked stereo limiter so the image doesn't wander on one-sided peaks.

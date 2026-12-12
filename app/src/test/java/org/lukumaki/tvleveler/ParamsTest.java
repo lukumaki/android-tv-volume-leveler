@@ -25,6 +25,7 @@ public class ParamsTest {
         assertEquals(-4f, Params.stepDb(-3f, -1, -12f, 6f), 0f);
         assertEquals(-2f, Params.stepDb(-3f, 1, -12f, 6f), 0f);
         assertEquals(-1f, Params.stepDb(-2.5f, 1, -12f, 6f), 0f); // round(-2.5)=-2, +1
+        assertEquals(-3f, Params.stepDb(-2.5f, -1, -12f, 6f), 0f); // round(-2.5)=-2, -1
         assertEquals(0f, Params.stepDb(-1f, 1, -12f, 6f), 0f);    // lands on 0 = "off"
         assertEquals(1f, Params.stepDb(0f, 1, -12f, 6f), 0f);     // above off is a boost
         assertEquals(-12f, Params.stepDb(-12f, -1, -12f, 6f), 0f);
@@ -32,10 +33,30 @@ public class ParamsTest {
     }
 
     @Test
+    public void compressorBandsAreIdenticalByDefaultAndForEveryPreset() {
+        Params p = new Params();
+        p.applyPreset(p.preset);
+        assertBandsIdentical(p);
+        for (int i = 0; i < Params.PRESET_NAMES.length; i++) {
+            p.applyPreset(i);
+            assertBandsIdentical(p);
+        }
+    }
+
+    private static void assertBandsIdentical(Params p) {
+        float[][] b = Params.mbcBands(p);
+        assertEquals(3, b.length);
+        float[] want = {p.compAttack, p.compRelease, p.compRatio, p.compThr, p.compMakeup};
+        for (float[] band : b) org.junit.Assert.assertArrayEquals(want, band, 0f);
+    }
+
+    @Test
     public void voiceAndBassDefaultToZero() {
         Params p = new Params();
         assertEquals(0f, p.lift, 0f);
         assertEquals(0f, p.bassCut, 0f);
+        assertEquals(0f, p.bassThrOffset, 0f);
+        assertEquals(1f, p.bassRatioMult, 0f);
     }
 
     @Test
