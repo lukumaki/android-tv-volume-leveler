@@ -38,8 +38,8 @@ final class Params {
     float agcRange = 12f;      // dB, auto-level range (quiet raised / loud lowered by up to this); also the no-meter makeup
     float bassThrOffset = 0f;   // bass band threshold offset; 0 = same as other bands; all four profiles use 0
 
-    float lift = 0f;    // dB, optional tone trim centred on 1-4 kHz (Voice card), UI range 0..+10; profiles set it (0 except Dialogue)
-    float bassCut = 0f;   // dB, optional tone trim below 100 Hz (Bass card), UI range -12..+6, 0 = off (flat); profiles set it (0 except Dialogue)
+    float lift = 0f;    // dB, optional tone trim about 2-4 kHz, centre about 2.8 kHz (Voice card), UI range 0..+10; profiles set it (0 except Dialogue)
+    float bassCut = 0f;   // dB, optional tone trim below 160 Hz (Bass card), UI range -12..+6, 0 = off (flat); profiles set it (0 except Dialogue)
     float limThr = -2f;   // dBFS, final peak limiter
     float inputGain = 0f; // dB
 

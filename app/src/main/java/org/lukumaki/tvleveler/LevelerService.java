@@ -24,7 +24,7 @@ import android.util.Log;
  *
  * Remote tuning over adb, e.g.:
  *   adb shell am start-foreground-service -n org.lukumaki.tvleveler/.LevelerService \
- *       --ef comp_thr -34 --ef comp_makeup 13 --ei preset 3 --ez enabled true
+ *       --ef comp_thr -34 --ef comp_makeup 13 --ei preset 1 --ez enabled true
  */
 public class LevelerService extends Service {
     static final String EXTRA_RESTART = "restart";

@@ -21,8 +21,8 @@
     <string name="output_apps">Apps and streaming: covered</string>
     <string name="output_tuner">Built-in TV tuner channels: not covered</string>
 
-    <string name="voice_detail">Optional tone trim, 1 kHz to 4 kHz</string>
-    <string name="bass_detail">Optional tone trim below 100 Hz</string>
+    <string name="voice_detail">Optional tone trim, about 2 to 4 kHz (centre about 2.8 kHz)</string>
+    <string name="bass_detail">Optional tone trim below 160 Hz</string>
     <string name="voice_value">%1$+.0f dB</string>
     <string name="bass_value">%1$+.0f dB</string>
     <string name="bass_off">off</string>

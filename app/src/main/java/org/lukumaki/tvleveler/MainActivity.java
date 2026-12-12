@@ -58,7 +58,7 @@ public class MainActivity extends Activity {
 
         output = new Card(this, R.string.card_output);
         profile = new Card(this, R.string.card_profile);
-        profile.value.setTextSize(24); // fits "◀ Movie night ▶" on one line
+        profile.value.setTextSize(24); // fits "◀ Dialogue ▶" on one line
         voice = new Card(this, R.string.card_voice);
         bass = new Card(this, R.string.card_bass);
         board = new Card(this, R.string.card_board);

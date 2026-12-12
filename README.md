@@ -74,10 +74,10 @@ Package `org.lukumaki.tvleveler`, label "TV Leveler", minSdk 28, targetSdk 34. R
 
 ```
 adb shell am start-foreground-service -n org.lukumaki.tvleveler/.LevelerService \
-  --ei preset 3 --ez enabled true --ef lift 0 --ef bass_cut 0
+  --ei preset 1 --ez enabled true --ef lift 0 --ef bass_cut 0
 ```
 
-Extras: `preset` (int 0..5, order as in the table), `enabled` (bool), and floats `comp_thr`, `comp_ratio`, `comp_makeup`, `comp_attack`, `comp_release`, `bass_thr_offset`, `lift` (Voice), `bass_cut` (Bass), `lim_thr`, `input_gain`. Values are saved. Values outside these ranges are clamped; NaN and infinite values are ignored (old value kept), and so are values already stored on the device when the app loads them.
+Extras: `preset` (int 0..3, order as in the table), `enabled` (bool), and floats `comp_thr`, `comp_ratio`, `comp_makeup`, `comp_attack`, `comp_release`, `bass_thr_offset`, `lift` (Voice), `bass_cut` (Bass), `lim_thr`, `input_gain`. Values are saved. Values outside these ranges are clamped; NaN and infinite values are ignored (old value kept), and so are values already stored on the device when the app loads them.
 
 | Key | Min | Max |
 |---|---|---|
