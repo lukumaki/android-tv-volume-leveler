@@ -7,15 +7,15 @@ import android.content.SharedPreferences;
 
 /** All tunable DSP parameters, persisted in SharedPreferences. */
 final class Params {
-    static final String[] PRESET_NAMES = {"Light", "Medium", "Dialogue", "Movie night", "Autolevel", "Live TV"};
-    // Same order as PRESET_NAMES.
-    static final String[] PRESET_HINTS = {
-            "Mild leveling for music",
-            "Everyday leveling",
-            "Speech forward, bass trimmed",
-            "Strongest, quiet late-night viewing",
-            "Slow, evens out songs and autoplay",
-            "Fast, catches loud ads and jingles"};
+    static final String[] PRESET_NAMES = {"Light", "Auto", "Night", "Dialogue"};
+    // Same order as PRESET_NAMES: the undertitle shown under each profile.
+    static final String[] PRESET_FOR = {
+            "Music and clips",
+            "Films, series, YouTube",
+            "Watching quietly at night, noisy rooms",
+            "Speech first: Auto plus clearer speech"};
+    // Pre-EQ band top edges (Hz); gains come from eqGains. Bass only below 160 Hz, Voice only 2 to 4 kHz.
+    static final float[] EQ_CUTOFFS = {160f, 2000f, 4000f, 20000f};
     static final String[] FLOAT_KEYS = {
             "comp_thr", "comp_ratio", "comp_makeup", "comp_attack", "comp_release",
             "bass_thr_offset", "lift", "bass_cut", "lim_thr", "input_gain"};
@@ -24,45 +24,52 @@ final class Params {
             {-60f, 0f}, {1f, 20f}, {0f, 30f}, {0.1f, 500f}, {10f, 5000f},
             {-12f, 12f}, {0f, 10f}, {-12f, 6f}, {-20f, 0f}, {-30f, 10f}};
 
+    private static final int PROFILES_VERSION = 2;
+
     boolean enabled = true;
-    int preset = 1; // fresh install: Medium
+    int preset = 1; // fresh install: Auto
 
     // Compressor, identical on all 3 bands so the leveler does not change the tone.
     float compThr;        // dBFS, level above which gain is reduced
     float compRatio;      // N:1
     float compMakeup;     // dB, gain added back after compression (lifts quiet passages)
-    float compAttack = 20f;   // ms
-    float compRelease = 250f; // ms
-    float bassThrOffset = 0f;   // bass band threshold offset; 0 = same as other bands; profiles set it (Dialogue -3)
+    float compAttack = 300f;   // ms
+    float compRelease = 2000f; // ms
+    float agcRange = 12f;      // dB, auto-level range (quiet raised / loud lowered by up to this); also the no-meter makeup
+    float bassThrOffset = 0f;   // bass band threshold offset; 0 = same as other bands; all four profiles use 0
 
     float lift = 0f;    // dB, optional tone trim centred on 1-4 kHz (Voice card), UI range 0..+10; profiles set it (0 except Dialogue)
     float bassCut = 0f;   // dB, optional tone trim below 100 Hz (Bass card), UI range -12..+6, 0 = off (flat); profiles set it (0 except Dialogue)
     float limThr = -2f;   // dBFS, final peak limiter
     float inputGain = 0f; // dB
 
-    /** Use-case profiles: full configs. Starting guesses, to be tuned by ear. */
+    /** Profiles from the spec table. Starting values, to be tuned by ear. */
     private static final float[][] PROFILES = {
-            // thr, ratio, makeup, attack, release, lift, bassCut, bassThrOffset
-            {-20f, 2f, 5f, 20f, 250f, 0f, 0f, 0f},     // Light
-            {-26f, 3f, 8f, 20f, 250f, 0f, 0f, 0f},     // Medium
-            {-30f, 3f, 10f, 10f, 200f, 3f, -3f, -3f},  // Dialogue
-            {-38f, 6f, 16f, 20f, 300f, 0f, 0f, 0f},    // Movie night
-            {-24f, 2f, 6f, 150f, 1500f, 0f, 0f, 0f},   // Autolevel
-            {-30f, 4f, 8f, 5f, 400f, 0f, 0f, 0f}};     // Live TV
+            // thr, ratio, attack, release, agcRange, lift (Voice), bassCut (Bass), bassThrOffset
+            {-16f, 2f, 300f, 2000f, 6f, 0f, 0f, 0f},     // Light
+            {-22f, 3f, 300f, 2000f, 12f, 0f, 0f, 0f},    // Auto
+            {-28f, 6f, 300f, 2000f, 20f, 0f, 0f, 0f},    // Night
+            {-22f, 3f, 300f, 2000f, 12f, 4f, -4f, 0f}};  // Dialogue
 
-    /** Loads a whole profile (clamped to 0..5), including the Voice/Bass trims and bass threshold offset. */
+    /** Loads a whole profile (clamped to 0..3). Makeup = agcRange: the fallback when no loudness meter runs. */
     void applyPreset(int p) {
         p = Math.max(0, Math.min(PROFILES.length - 1, p));
         preset = p;
         float[] r = PROFILES[p];
         compThr = r[0];
         compRatio = r[1];
-        compMakeup = r[2];
-        compAttack = r[3];
-        compRelease = r[4];
+        compAttack = r[2];
+        compRelease = r[3];
+        agcRange = r[4];
+        compMakeup = r[4];
         lift = r[5];
         bassCut = r[6];
         bassThrOffset = r[7];
+    }
+
+    /** Pre-EQ gains per EQ_CUTOFFS band: Bass below 160 Hz, Voice 2 to 4 kHz, nothing elsewhere. */
+    static float[] eqGains(Params p) {
+        return new float[] {p.bassCut, 0f, p.lift, 0f};
     }
 
     /** One 1 dB step: snap to whole dB (Math.round, halves round up), add dir, clamp. No wrap. */
@@ -70,7 +77,7 @@ final class Params {
         return Math.max(min, Math.min(max, Math.round(v) + dir));
     }
 
-    /** Per MBC band (0 bass, 1 mid, 2 high): {attack, release, ratio, threshold, makeup}. Bands are identical unless the bass threshold offset is set (Dialogue, or adb tuning). */
+    /** Per MBC band (0 bass, 1 mid, 2 high): {attack, release, ratio, threshold, makeup}. Bands are identical unless the bass threshold offset is set (adb tuning). */
     static float[][] mbcBands(Params p) {
         float[][] b = new float[3][];
         for (int i = 0; i < 3; i++) {
@@ -94,6 +101,11 @@ final class Params {
         Params p = new Params();
         p.applyPreset(sp.getInt("preset", 1));
         p.enabled = sp.getBoolean("enabled", true);
+        if (sp.getInt("profiles_v", 0) != PROFILES_VERSION) {
+            // Old six-profile install: stored values and preset index are meaningless; keep only the clamped index.
+            p.save(c);
+            return p;
+        }
         p.compThr = fit("comp_thr", sp.getFloat("comp_thr", p.compThr), p.compThr);
         p.compRatio = fit("comp_ratio", sp.getFloat("comp_ratio", p.compRatio), p.compRatio);
         p.compMakeup = fit("comp_makeup", sp.getFloat("comp_makeup", p.compMakeup), p.compMakeup);
@@ -111,6 +123,7 @@ final class Params {
         prefs(c).edit()
                 .putBoolean("enabled", enabled)
                 .putInt("preset", preset)
+                .putInt("profiles_v", PROFILES_VERSION)
                 .putFloat("comp_thr", compThr)
                 .putFloat("comp_ratio", compRatio)
                 .putFloat("comp_makeup", compMakeup)

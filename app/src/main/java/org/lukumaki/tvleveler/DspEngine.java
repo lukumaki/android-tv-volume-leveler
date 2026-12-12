@@ -20,7 +20,6 @@ import android.util.Log;
 final class DspEngine {
     static final String TAG = "TVLeveler";
     private static final int CHANNELS = 2;
-    private static final float[] EQ_CUTOFFS = {100f, 250f, 1000f, 4000f, 8000f, 20000f};
     // Band split points; every band gets the same compressor settings (Params.mbcBands).
     private static final float[] MBC_CUTOFFS = {250f, 4000f, 20000f};
 
@@ -49,7 +48,7 @@ final class DspEngine {
         try {
             DynamicsProcessing.Config cfg = new DynamicsProcessing.Config.Builder(
                     DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION, CHANNELS,
-                    true, EQ_CUTOFFS.length,
+                    true, Params.EQ_CUTOFFS.length,
                     true, MBC_CUTOFFS.length,
                     false, 0,
                     true)
@@ -73,16 +72,10 @@ final class DspEngine {
         try {
             dp.setInputGainAllChannelsTo(p.inputGain);
 
-            Eq eq = new Eq(true, true, EQ_CUTOFFS.length);
-            float[] eqGain = {
-                    p.bassCut,          // < 100 Hz
-                    p.bassCut / 3f,     // 100-250 Hz
-                    p.lift * 0.3f,      // 250-1k
-                    p.lift,             // 1k-4k (Voice trim centre)
-                    p.lift * 0.4f,      // 4k-8k
-                    0f};                // 8k+
-            for (int i = 0; i < EQ_CUTOFFS.length; i++) {
-                eq.setBand(i, new EqBand(true, EQ_CUTOFFS[i], eqGain[i]));
+            Eq eq = new Eq(true, true, Params.EQ_CUTOFFS.length);
+            float[] eqGain = Params.eqGains(p);
+            for (int i = 0; i < Params.EQ_CUTOFFS.length; i++) {
+                eq.setBand(i, new EqBand(true, Params.EQ_CUTOFFS[i], eqGain[i]));
             }
             dp.setPreEqAllChannelsTo(eq);
 

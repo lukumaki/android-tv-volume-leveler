@@ -210,7 +210,7 @@ public class MainActivity extends Activity {
                 : getString(R.string.output_apps));
 
         setAdjustable(profile, Params.PRESET_NAMES[params.preset],
-                Params.PRESET_HINTS[params.preset]);
+                Params.PRESET_FOR[params.preset]);
         setAdjustable(voice, getString(R.string.voice_value, params.lift), getString(R.string.voice_detail));
         setAdjustable(bass, params.bassCut == 0f ? getString(R.string.bass_off)
                 : getString(R.string.bass_value, params.bassCut), getString(R.string.bass_detail));

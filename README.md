@@ -34,16 +34,16 @@ Not tested:
 
 ## Profiles
 
-Fresh-install default: Medium. Numbers are starting guesses, to be tuned by ear. Limiter: -2 dBFS. Three identical compressor bands (crossovers 250 Hz and 4 kHz).
+Fresh-install default: Auto. Numbers are starting values, to be tuned by ear. Limiter: -2 dBFS. Three identical compressor bands (crossovers 250 Hz and 4 kHz), attack 300 ms, release 2000 ms, knee 6 dB for all four. Makeup equals the auto-level range (the no-meter fallback). Installs that stored the earlier six profiles are reset to the new values once, keeping the stored profile index clamped to the four.
 
-| Profile | Threshold dB | Ratio | Makeup dB | Attack ms | Release ms | Notes |
+| Profile | For | Range dB | Threshold dB | Ratio | Voice | Bass |
 |---|---|---|---|---|---|---|
-| Light | -20 | 2:1 | 5 | 20 | 250 | |
-| Medium | -26 | 3:1 | 8 | 20 | 250 | |
-| Dialogue | -30 | 3:1 | 10 | 10 | 200 | Voice +3, Bass -3, bass threshold offset -3 |
-| Movie night | -38 | 6:1 | 16 | 20 | 300 | |
-| Autolevel | -24 | 2:1 | 6 | 150 | 1500 | |
-| Live TV | -30 | 4:1 | 8 | 5 | 400 | |
+| Light | Music and clips | 6 | -16 | 2:1 | 0 | 0 |
+| Auto | Films, series, YouTube | 12 | -22 | 3:1 | 0 | 0 |
+| Night | Watching quietly at night, noisy rooms | 20 | -28 | 6:1 | 0 | 0 |
+| Dialogue | Speech first: Auto plus clearer speech | 12 | -22 | 3:1 | +4 | -4 |
+
+Voice and Bass use a 4-band pre-EQ with top edges 160, 2000, 4000 and 20000 Hz: Bass changes only below 160 Hz, Voice only 2 to 4 kHz.
 
 ## Screen and controls
 

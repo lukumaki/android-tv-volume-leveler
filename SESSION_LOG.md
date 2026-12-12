@@ -1,5 +1,14 @@
 # Session Log
 
+## 2026-12-13: Four profiles and clearer-speech bands
+
+- **Date:** 2026-12-13
+- **Objective:** Polish plan Task 1: Light/Auto/Night/Dialogue profiles and 4-band pre-EQ.
+- **Actions Taken:** Replaced the six profiles with the spec table (attack 300, release 2000, `agcRange`, makeup = range), `PRESET_HINTS` became `PRESET_FOR`, `Params.eqGains` and 4-band EQ in `DspEngine` (no neighbour spill), `profiles_v=2` migration in `load()`, tests rewritten, README table. Local commit, not pushed.
+- **Results:** Unit tests, lint and assembleDebug pass. Not run on the TV; the load migration has no unit test (needs SharedPreferences).
+- **Open Issues:** Numbers untuned by ear. Meter and new UI come in Tasks 2 and 3.
+- **Next Step:** Task 2 (loudness meter).
+
 ## 2026-12-13: Audit fixes (7 findings)
 
 - **Date:** 2026-12-13
