@@ -4,7 +4,7 @@
 
 - **Date:** 2026-12-12
 - **Objective:** Replace the old dialogue-mode install with a rebuilt, leveler-focused app.
-- **Actions Taken:** Built "TV Leveler" (org.lukumaki.tvleveler) by subagent-driven development on branch `rebuild` (14 commits ahead of `main` after the final fix wave). Old dialogue-mode app uninstalled (user-approved), new APK installed on the test TV. README rewritten, NOTICE extended with upstream MIT holders, identifier scan clean.
+- **Actions Taken:** Built "TV Leveler" (org.lukumaki.tvleveler) by subagent-driven development on branch `rebuild` (14 commits ahead of `main` after the final fix wave). Old dialogue-mode app uninstalled (user-approved), new APK installed on the test TV. README rewritten, NOTICE now carries both upstream MIT texts in full, identifier scan clean. History of `main` and `rebuild` rewritten (git filter-repo) to replace one absolute home path in docs/tv_sound_settings_map.md with `~`; backups `backup-pre-rewrite` and `backup-pre-rewrite-main` kept until the controller removes them.
 - **Results (verified on TV):** Effect attaches to session 0; foreground service runs; Nova TV leveled by ear with TV Leveler (YouTube was confirmed earlier with the upstream dialogue-mode build, same session-0 path); UI confirmed by user. Built-in tuner live TV not covered (tunneled, outside the mixer).
 - **Open Issues:** TV-speaker test; remote button mapping (AUDIO key is KEY_UNKNOWN); Magenta/Vodafone apps untested; Xiaomi and Nova boxes untested; profile numbers need ear tuning; repo not pushed.
 - **Next Step:** Tune profiles by ear over adb; decide on push and remote repo.
