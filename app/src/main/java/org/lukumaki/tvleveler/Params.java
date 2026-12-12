@@ -30,6 +30,7 @@ final class Params {
     float inputGain = 0f; // dB
 
     void applyPreset(int p) {
+        p = Math.max(0, Math.min(3, p));
         preset = p;
         float[][] table = {
                 // thr, ratio, makeup

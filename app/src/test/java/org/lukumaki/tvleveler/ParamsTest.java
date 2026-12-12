@@ -27,6 +27,22 @@ public class ParamsTest {
 
     @Test
     public void setIgnoresUnknownKey() {
-        new Params().set("nope", 1f);
+        Params p = new Params();
+        float before = p.lift;
+        p.set("nonsense", 1f);
+        assertEquals(before, p.lift, 0f);
+    }
+
+    @Test
+    public void applyPresetClampsOutOfRange() {
+        Params p = new Params();
+        p.applyPreset(9);
+        assertEquals(3, p.preset);
+        assertEquals(-38f, p.compThr, 0f);
+        assertEquals(16f, p.compMakeup, 0f);
+        p.applyPreset(-5);
+        assertEquals(0, p.preset);
+        assertEquals(-20f, p.compThr, 0f);
+        assertEquals(5f, p.compMakeup, 0f);
     }
 }
