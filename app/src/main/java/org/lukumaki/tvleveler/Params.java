@@ -25,7 +25,7 @@ final class Params {
     float bassRatioMult = 1.0f;
 
     float lift = 2f;    // dB, speech-band EQ boost (1-4 kHz)
-    float bassCut = -3f;  // dB below 100 Hz (0 = off); low end carries through walls
+    float bassCut = -3f;  // dB EQ gain below 100 Hz: negative cuts (low end carries through walls), positive boosts, 0 = off
     float limThr = -2f;   // dBFS, final peak limiter
     float inputGain = 0f; // dB
 
@@ -41,6 +41,11 @@ final class Params {
         compThr = table[p][0];
         compRatio = table[p][1];
         compMakeup = table[p][2];
+    }
+
+    /** One 2 dB step: snap to the 2 dB grid (Math.round(v / 2) * 2, halves round up), add dir * 2, clamp. */
+    static float step2(float v, int dir, float min, float max) {
+        return Math.max(min, Math.min(max, Math.round(v / 2f) * 2f + 2f * dir));
     }
 
     static Params load(Context c) {

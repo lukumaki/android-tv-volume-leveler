@@ -130,18 +130,18 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Steps within the range and stops at the ends, no wrapping. Right = stronger. */
+    /** Steps within the range and stops at the ends, no wrapping. Right = stronger preset / higher dB. */
     private void step(Card c, int dir) {
         if (c == strength) {
             int p = Math.max(0, Math.min(Params.PRESET_NAMES.length - 1, params.preset + dir));
             if (p == params.preset) return;
             params.applyPreset(p);
         } else if (c == voice) {
-            float v = Math.max(0f, Math.min(9f, params.lift + 1.5f * dir));
+            float v = Params.step2(params.lift, dir, 0f, 10f);
             if (v == params.lift) return;
             params.lift = v;
         } else {
-            float v = Math.max(-12f, Math.min(0f, params.bassCut - 3f * dir));
+            float v = Params.step2(params.bassCut, dir, -12f, 6f);
             if (v == params.bassCut) return;
             params.bassCut = v;
         }

@@ -14,7 +14,7 @@ import android.util.Log;
  * Wraps a DynamicsProcessing effect attached to audio session 0 (the global output mix),
  * so it processes audio from every app.
  *
- * Chain: input gain -> pre-EQ (bass cut + speech lift) -> 3-band compressor -> peak limiter.
+ * Chain: input gain -> pre-EQ (bass cut/boost + speech lift) -> 3-band compressor -> peak limiter.
  */
 final class DspEngine {
     static final String TAG = "TVLeveler";

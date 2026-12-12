@@ -23,9 +23,9 @@
 
     <string name="strength_detail">How hard loud parts are squeezed</string>
     <string name="voice_detail">Speech boost</string>
-    <string name="bass_detail">Bass cut below 100 Hz</string>
-    <string name="voice_value">%1$+.1f dB</string>
-    <string name="bass_value">%1$.0f dB</string>
+    <string name="bass_detail">Bass cut or boost below 100 Hz</string>
+    <string name="voice_value">%1$+.0f dB</string>
+    <string name="bass_value">%1$+.0f dB</string>
     <string name="bass_off">off</string>
     <string name="adjust_value">◀ %1$s ▶</string>
     <string name="hint_select">Select to adjust</string>
