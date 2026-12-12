@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.TvLeveler" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@drawable/bg_gradient</item>
+        <item name="android:colorAccent">@color/card_adjust_edge</item>
+    </style>
+</resources>

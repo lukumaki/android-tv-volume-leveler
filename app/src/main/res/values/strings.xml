@@ -1,4 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TV Leveler</string>
+    <string name="app_subtitle">Evens out loud and quiet sound. Select on a card to change it.</string>
+
+    <string name="card_status">Status</string>
+    <string name="card_output">Output</string>
+    <string name="card_strength">Strength</string>
+    <string name="card_voice">Voice</string>
+    <string name="card_bass">Bass</string>
+    <string name="card_board">Board check</string>
+
+    <string name="status_on">ON</string>
+    <string name="status_off">OFF</string>
+    <string name="status_on_warn">ON ⚠</string>
+    <string name="status_ok_detail">Effect attached, control granted.\nSelect turns it off.</string>
+    <string name="status_off_detail">Leveling is off.\nSelect turns it on.</string>
+    <string name="status_fail_detail">But not working: %1$s</string>
+    <string name="status_not_running">service not running yet</string>
+
+    <string name="output_apps">Apps and streaming: covered</string>
+    <string name="output_tuner">Built-in TV tuner channels: not covered</string>
+
+    <string name="strength_detail">How hard loud parts are squeezed</string>
+    <string name="voice_detail">Speech boost</string>
+    <string name="bass_detail">Bass cut below 100 Hz</string>
+    <string name="voice_value">%1$+.1f dB</string>
+    <string name="bass_value">%1$.0f dB</string>
+    <string name="bass_off">off</string>
+    <string name="adjust_value">◀ %1$s ▶</string>
+    <string name="hint_select">Select to adjust</string>
+    <string name="hint_adjusting">◀ ▶ change. Select or Back: done</string>
+    <string name="detail_with_hint">%1$s\n%2$s</string>
+
+    <string name="board_ok">✓ OK</string>
+    <string name="board_warn">⚠ Check</string>
+    <string name="board_unknown">\? Unknown</string>
+    <string name="board_line">%1$s: %2$s</string>
 </resources>
