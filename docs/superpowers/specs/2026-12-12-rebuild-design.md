@@ -13,7 +13,7 @@ A non-root, system-wide "night mode" leveler for Android TV that tells the truth
 - New repo `lukumaki/android-tv-volume-leveler`, MIT, credits to both upstream authors.
 
 ## Non-goals
-- Leveling the built-in tuner over ARC/eARC/SPDIF. Verified impossible in software on this board (see `docs/tv_sound_settings_map.md` 2h, 2i).
+- Leveling the built-in tuner over ARC/eARC/SPDIF. Verified impossible in software with the soundbar on HDMI ARC; TV-speaker output not tested (see `docs/tv_sound_settings_map.md` 2h, 2i).
 - Capturing and replaying audio; root; writing any TV setting (sound database writes crashed the TV sound service).
 - Quick panel over video (Seigiard's mic-button panel), release/attack controls, new DSP. Possible later.
 

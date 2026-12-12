@@ -1,5 +1,14 @@
 # Session Log
 
+## 2026-12-13: Audit fixes (7 findings)
+
+- **Date:** 2026-12-13
+- **Objective:** Fix 7 audit findings in the TV Leveler app.
+- **Actions Taken:** Range clamping (set and load; NaN/inf ignored), `Params.applyExtras` extracted from the service, UI push no longer sends comp_* extras, `bass_ratio_mult` removed, hints moved to `Params.PRESET_HINTS`, watchdog backs off to 60 s after 2 failed re-attaches (status "Another app holds the audio effect"), tuner-bypass wording limited to "verified with soundbar on HDMI ARC". Local commits on `main`, not pushed.
+- **Results:** Unit tests, lint and assembleDebug run (see audit-fix-report.md). Nothing run on the TV.
+- **Open Issues:** Back-off and clamp-on-load not checked on the device.
+- **Next Step:** Install and check the Status card, then push when asked.
+
 ## 2026-12-12 (rebuild): TV Leveler app built, installed, README rewritten
 
 - **Date:** 2026-12-12

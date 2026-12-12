@@ -29,7 +29,7 @@ Not tested:
 
 ## What it cannot level
 
-- Live TV from the built-in tuner. The tuner app plays tunneled and the TV's own audio chain sends it to the speaker, SPDIF and ARC outputs without passing Android's mixer. Verified by reading the audio topology; not separately tested with TV speakers only.
+- Live TV from the built-in tuner. The tuner app plays tunneled and the TV's own audio chain sends it to the outputs without passing Android's mixer. Verified with the soundbar on HDMI ARC (audio topology and by ear); TV-speaker output not tested.
 - The TV's own Auto Volume does not work over ARC. It exists only in the speaker and headphone chains (confirmed by ear on the soundbar). For this, the realistic option is a hardware compressor between TV and soundbar.
 
 ## Profiles
@@ -77,7 +77,22 @@ adb shell am start-foreground-service -n org.lukumaki.tvleveler/.LevelerService 
   --ei preset 3 --ez enabled true --ef lift 0 --ef bass_cut 0
 ```
 
-Extras: `preset` (int 0..5, order as in the table), `enabled` (bool), and floats `comp_thr`, `comp_ratio`, `comp_makeup`, `comp_attack`, `comp_release`, `bass_thr_offset`, `lift` (Voice), `bass_cut` (Bass), `lim_thr`, `input_gain`. Values are saved. Add `--ez restart true` to rebuild the effect.
+Extras: `preset` (int 0..5, order as in the table), `enabled` (bool), and floats `comp_thr`, `comp_ratio`, `comp_makeup`, `comp_attack`, `comp_release`, `bass_thr_offset`, `lift` (Voice), `bass_cut` (Bass), `lim_thr`, `input_gain`. Values are saved. Values outside these ranges are clamped; NaN and infinite values are ignored (old value kept), and so are values already stored on the device when the app loads them.
+
+| Key | Min | Max |
+|---|---|---|
+| `comp_thr` | -60 | 0 |
+| `comp_ratio` | 1 | 20 |
+| `comp_makeup` | 0 | 30 |
+| `comp_attack` | 0.1 | 500 |
+| `comp_release` | 10 | 5000 |
+| `bass_thr_offset` | -12 | 12 |
+| `lift` | 0 | 10 |
+| `bass_cut` | -12 | 6 |
+| `lim_thr` | -20 | 0 |
+| `input_gain` | -30 | 10 |
+
+The app's own profile change sends only `preset` plus Voice/Bass/on-off values. Add `--ez restart true` to rebuild the effect.
 
 Pass float keys with `--ef`. `--ei` also works for whole numbers; an extra of any other type (for example `--es`) is ignored, so it cannot zero a value. Sending `preset` re-applies the whole profile (including attack, release, Voice, Bass and bass threshold offset) before the float extras in the same command. The app's own Voice, Bass and on/off changes do not re-send `preset`, so adb-tuned values survive them.
 
@@ -90,7 +105,7 @@ Reverts:
 ## Known limits
 
 - Session-0 effects are deprecated in Android. A firmware update may break them.
-- Another app holding the effect conflicts with this one.
+- Another app holding the effect conflicts with this one. After 2 failed re-attaches in a row the watchdog waits 60 s instead of 15 s between tries and the Status card says "Another app holds the audio effect"; it returns to 15 s once the effect has control again.
 - On Android 13+ the foreground notification may stay hidden: POST_NOTIFICATIONS is declared but not requested at runtime. The service still runs.
 - Existing installs keep their stored values after an update.
 - The foreground notification says "TV Leveler running" even when leveling is switched off (the service stays up so the effect can be switched back on).

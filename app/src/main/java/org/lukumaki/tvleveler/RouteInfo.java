@@ -20,7 +20,7 @@ final class RouteInfo {
         int best = NAMES.length;
         if (outputTypes != null) for (int t : outputTypes) best = Math.min(best, rank(t));
         String name = best < NAMES.length ? NAMES[best] : "No output detected";
-        // Verified on the MediaTek TV: built-in tuner channels bypass this effect on every output.
+        // Verified with the soundbar on HDMI ARC: built-in tuner channels bypass this effect. TV-speaker output not tested.
         boolean tuner = socMaker != null && socMaker.toLowerCase(java.util.Locale.ROOT).contains("mediatek");
         return new RouteInfo(name, tuner);
     }
