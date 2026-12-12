@@ -41,7 +41,7 @@ A non-root, system-wide "night mode" leveler for Android TV that tells the truth
 - **Glass (my call):** translucent fill, 1 dp light edge, soft top highlight, over a dark blue-teal gradient. No real background blur (not reliable on TV firmware).
 
 ## Constraints
-- minSdk 28, targetSdk 30 (same reason as upstream steady-volume ADR: avoids the foreground-service type requirement; revisit only for a Play release). My call.
+- minSdk 28, targetSdk 34, compileSdk 34. The foreground service is declared `specialUse` (FOREGROUND_SERVICE_SPECIAL_USE, POST_NOTIFICATIONS, subtype property). Why: targetSdk 30 failed lint (`ExpiredTargetSdkVersion`), and upstream dialogue-mode uses this same setup and runs on the Android 14 TV. Controller ruling, Task 4 fix round 1.
 - No INTERNET permission, no dependencies, small APK.
 - Same remote tuning over adb as upstream (extras `enabled`, `input_gain`, ...), so listening tests stay scriptable.
 - Boot receiver + foreground service kept (effect returns after reboot).

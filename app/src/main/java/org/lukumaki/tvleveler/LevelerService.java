@@ -8,9 +8,11 @@ import android.app.NotificationManager;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ServiceInfo;
 import android.media.AudioDeviceCallback;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
+import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -86,7 +88,12 @@ public class LevelerService extends Service {
                 .setSmallIcon(R.drawable.icon)
                 .setOngoing(true)
                 .build();
-        startForeground(1, n);
+        // specialUse exists from API 34; older platforms do not know the type bit, so they get the plain call.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+        } else {
+            startForeground(1, n);
+        }
 
         engine.start(params);
         audio.registerAudioDeviceCallback(deviceCallback, handler);
