@@ -17,7 +17,7 @@ Verified on the test TV (Tesla Q55E655GUS, Google TV on Android 14, MediaTek, HD
 - The effect attaches to audio session 0 (1 effect, enabled, seen in `dumpsys media.audio_flinger`).
 - It runs as a foreground service (`specialUse`).
 - Streaming apps are leveled: Nova TV confirmed by ear with TV Leveler; YouTube confirmed earlier with the upstream dialogue-mode build (same session-0 path).
-- The earlier six-card screen (cursor, cards, Output card) was confirmed on the TV. The current five-tile screen is not yet tested on the TV.
+- The earlier six-card screen (cursor, cards, Output card) was confirmed on the TV. The later five-tile screen and the current cards screen are not yet seen on a TV.
 
 Not tested:
 
@@ -80,17 +80,17 @@ Not tested on the TV: the current cut, partial and patient lift and silence-drif
 
 ## Screen and controls
 
-One screen: five tiles stacked in a centered column (about 64% of the screen width, 12 dp apart; the column scrolls when the screen is too short), then a status strip. The focused tile has a white edge and grows slightly; the others are dimmed.
+One dark 16:9 screen, no scrolling, laid out in dp/sp for 960x540 dp (1080p and 4K) with about 48 dp side and 27 dp top and bottom margins. Not yet seen on a TV: the layout below is computed, not checked by eye.
 
-1. **TV Leveler:** the ON/OFF switch (green and "ON" when on, grey and "OFF" when off). Select switches leveling on or off. A line under the title says whether the effect is attached and has control; when it is on but not working it says why. The screen opens with this tile focused.
-2. **Output:** the output the TV reports (for example HDMI ARC) and what is covered. Information only: the cursor skips it.
-3. **Profile:** four chips, Light, Auto, Night, Dialogue. Left/Right move the cursor between chips, Select applies that profile. The applied profile's chip is filled and bold; the line under the chips says what it is for.
-4. **Tone:** Voice and Bass side by side. Left/Right choose one, Select enters adjust mode (accent edge, arrows); Left/Right then change the value, Select or Back leaves. Voice: 0 to +10 dB. Bass: -12 to +6 dB. 1 dB steps, default 0. These are optional tone trims; the app is a level-evening leveler, not a dialogue enhancer.
-5. **Board check:** the check lines with text markers (OK, Check, Unknown). It warns if another app holding the effect is installed (`local.dialoguemode`, `org.steadyvolume.tv`). Read-only.
+1. **Header:** "TV Leveler", then a status badge with the output and the leveler state, for example "HDMI ARC · Leveling active" (green edge only then), "HDMI ARC · Off" (grey) or "HDMI ARC · Not working: ..." (amber, with the reason). Under it "Profile: Auto", plus the loudness reading while the meter runs. **Info** (top right) opens a dialog with the output lines (what is covered, built-in tuner not covered), the tone trim bands and the board check lines (OK, Check, Unknown; it warns if `local.dialoguemode` or `org.steadyvolume.tv` is installed). Back closes it.
+2. **Leveling strength:** five cards, Off, Light, Auto, Night, Dialogue, each with an icon, the name and what it is for. The active card has a teal edge, a teal glow and a check mark. Off sends only `enabled=false`; another profile sends `preset` and `enabled=true`; the active card sends nothing, so Voice/Bass and adb-tuned values stay. Choosing the stored profile while Off sends only `enabled=true`, for the same reason.
+3. **Gain reduction / boost** (inside the strength panel): "AGC gain: -2.8 dB" while the meter runs, otherwise why it is off (for example "Level meter off: allow the microphone permission"). One bar with 0 dB in the middle, filling left for a cut and right for a boost, ticks at -range, -range/2, 0, +range/2, +range of the profile (Light 6, Auto 12, Night 20, Dialogue 12 dB). Empty when the meter is not running or leveling is off.
+4. **Tone row:** Voice (0 to +10 dB, about 2 to 4 kHz) and Bass (-12 to +6 dB, below 160 Hz), 1 dB steps, default 0. OK enters adjust mode (blue fill, light blue edge, arrows), Left/Right change the value, OK or Back leaves. Each sends only `lift` or `bass_cut`. Optional tone trims; the app is a level-evening leveler, not a dialogue enhancer.
+5. **Hint line:** "D-pad ◀▶ Select · OK Confirm · BACK Exit" (in adjust mode: "◀▶ Change · OK or BACK Done").
 
-Up/Down move between tiles. Back leaves adjust mode first, otherwise closes the app. Each control sends only its own value to the service (`enabled`, `preset`, `lift` or `bass_cut`).
+Focus starts on the active card. Left/Right move along a row and stop at its ends; Up/Down go Info, cards, tone row. Up from the tone row and Down from Info land on the active card. The focused item has a 4 dp white ring and grows 5%, apart from the teal active edge. Back leaves adjust mode first, otherwise closes the app. The screen refreshes once a second while visible.
 
-Status strip: while the meter runs, "Processing. Loudness about -37 LUFS, adjustment +12 dB" (whole numbers) and a bar for the adjustment within the profile's range (half full = no adjustment). Otherwise it says why the meter is off, for example "Level meter off: allow the microphone permission".
+Long texts: the badge, profile line, gain text and tone labels stay on one line and end in "…"; card descriptions take up to two lines (the longest profile texts need both at font scale 1.0), then end in "…". The vertical budget leaves about 30 dp spare at font scale 1.0 and should still fit at 1.15; at larger font scales the hint line is cut off at the bottom first.
 
 On first start the app asks once for the microphone permission (`RECORD_AUDIO`, for the loudness meter). If it is granted, the meter starts at once; if it is denied, the app does not ask again until it is started anew, and the adb grant above still works.
 
@@ -148,7 +148,7 @@ Reverts:
 ## Known limits
 
 - Session-0 effects are deprecated in Android. A firmware update may break them.
-- Another app holding the effect conflicts with this one. After 2 failed re-attaches in a row the watchdog waits 60 s instead of 15 s between tries and the title tile says "Another app holds the audio effect"; it returns to 15 s once the effect has control again.
+- Another app holding the effect conflicts with this one. After 2 failed re-attaches in a row the watchdog waits 60 s instead of 15 s between tries and the status badge says "Not working: Another app holds the audio effect"; it returns to 15 s once the effect has control again.
 - On Android 13+ the foreground notification may stay hidden: POST_NOTIFICATIONS is declared but not requested at runtime. The service still runs.
 - An update that changes the profile table (stored-settings version) replaces stored values with the new profile values once; adb-tuned values are lost then. Otherwise stored values survive an update.
 - The foreground notification says "TV Leveler running" even when leveling is switched off (the service stays up so the effect can be switched back on).

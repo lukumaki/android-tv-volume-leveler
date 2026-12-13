@@ -1,5 +1,14 @@
 # Session Log
 
+## 2026-12-13: Cards screen
+
+- **Date:** 2026-12-13
+- **Objective:** replace the five-tile screen with the approved cards design (spec 2026-12-13-cards-ui-design.md).
+- **Actions Taken:** tests first for new pure `ScreenMath` helpers (bar span, ticks, 0.1 dB rounding, badge/meter state, active card, card send action); new `MainActivity` (header badge + Info dialog, five strength cards with gain bar, Voice/Bass row, hint); `Tiles` rewritten; `Card`, `cursorStep` and old strings/colours/drawables removed; five vector icons; README screen section.
+- **Results:** 71 unit tests, lint (5 old warnings, Card's ViewConstructor gone) and assembleDebug pass. Not run on the TV.
+- **Open Issues:** layout, glow and focus walk unseen on a TV; stored profile chosen while Off sends only enabled=true (keeps trims), a reading of the spec.
+- **Next Step:** controller installs, walks the focus map by remote, takes a screenshot.
+
 ## 2026-12-13: leveling fix confirmed by ear on the TV
 - **Objective:** constant level at the ear without flattening a song's own dynamics.
 - **Actions:** installed the leveling build (91a9d67..6535a86), replayed the speech-then-music clip on YouTube over HDMI ARC.
