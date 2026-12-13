@@ -6,6 +6,18 @@ Version 1.0. Working on the maintainer's TV (one device tested so far).
 
 TV Leveler is a volume leveler ("night mode") for Android TV. It evens out quiet dialogue and loud scenes for apps that play through Android's normal audio mixer. It attaches Android's `DynamicsProcessing` effect to the global output mix (audio session 0). No root, no network permission, no analytics.
 
+## Download
+
+Get `tv-leveler-1.0.apk` from the [latest release](https://github.com/lukumaki/android-tv-volume-leveler/releases/latest), then install it over adb:
+
+```
+adb install tv-leveler-1.0.apk
+adb shell pm grant org.lukumaki.tvleveler android.permission.RECORD_AUDIO
+adb shell am start -n org.lukumaki.tvleveler/.MainActivity
+```
+
+A debug build from source has a different signature: uninstall it first (`adb uninstall org.lukumaki.tvleveler`, which also removes its settings).
+
 ## Requirements
 
 - Android TV / Google TV, Android 9 or newer (minSdk 28).
