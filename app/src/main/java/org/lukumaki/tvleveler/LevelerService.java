@@ -35,6 +35,8 @@ import java.util.Locale;
  */
 public class LevelerService extends Service {
     static final String EXTRA_RESTART = "restart";
+    /** Only (re)starts the loudness meter if it may run; changes no setting. Sent after RECORD_AUDIO is granted. */
+    static final String ACTION_SYNC_METER = "org.lukumaki.tvleveler.SYNC_METER";
     private static final String CHANNEL = "dsp";
     private static final long WATCHDOG_MS = 15_000;
     private static final long WATCHDOG_BACKOFF_MS = 60_000;
@@ -196,6 +198,10 @@ public class LevelerService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null && ACTION_SYNC_METER.equals(intent.getAction())) {
+            syncMeter();
+            return START_STICKY;
+        }
         if (intent != null && intent.getExtras() != null) {
             java.util.Map<String, Object> extras = new java.util.HashMap<>();
             for (String key : intent.getExtras().keySet()) extras.put(key, intent.getExtras().get(key));
@@ -240,6 +246,10 @@ public class LevelerService extends Service {
 
     double loudnessLufs() {
         return loudness;
+    }
+
+    boolean meterOn() {
+        return meterOn;
     }
 
     String meterStatus() {
