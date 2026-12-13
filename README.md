@@ -61,6 +61,7 @@ While the meter runs, the service logs one line per second under the tag `TVLeve
 What it does not do:
 
 - The reading is approximate: 8-bit samples, short snapshots with gaps, a sample rate assumed to be 48 kHz. It is "about" LUFS, not a calibrated meter.
+- The Visualizer waveform is a mono downmix, so the reading is about 3 to 6 dB lower than a true stereo BS.1770 loudness; the -20 LUFS target is to be tuned by ear. This is from documentation and analysis, not verified on the TV.
 - Built-in tuner audio never reaches the mixer, so it is not measured or leveled.
 - Apps that opt out of audio capture may read as silence. The meter then holds the last adjustment (it does not fall back to the fixed makeup).
 - The meter is assumed to read the mix before this effect's input gain (`MEASURES_BEFORE_GAIN = true` in `LevelerService`). This is indicated on the TV, not proven. If a check shows the meter reads after the gain, set the constant to false: the service then subtracts the applied gain from the reading.

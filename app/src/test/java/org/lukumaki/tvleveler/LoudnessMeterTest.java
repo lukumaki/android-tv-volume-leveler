@@ -113,4 +113,20 @@ public class LoudnessMeterTest {
         assertEquals(25f, DspEngine.totalInputGain(10f, 20f), 0f);
         assertEquals(-30f, DspEngine.totalInputGain(-30f, -20f), 0f);
     }
+
+    /** Level of a steady sine fed as a continuous stream of snapshots, so every phase is covered. */
+    private static double levelAt(double hz) {
+        LoudnessMeter m = new LoudnessMeter();
+        for (int k = 0; k < 4 * LoudnessMeter.WINDOW; k++) m.addSnapshot(sine(hz, 64, k * 1024));
+        return m.loudnessLufs();
+    }
+
+    // K-weighting curve relative to 1 kHz at 48 kHz: high shelf lifts treble, high pass cuts deep bass.
+    @Test
+    public void kWeightingCurveMatchesBs1770() {
+        double ref = levelAt(1000);
+        assertEquals(3.3, levelAt(10000) - ref, 0.5);
+        assertEquals(-1.8, levelAt(100) - ref, 0.5);
+        assertTrue(levelAt(40) < levelAt(100));
+    }
 }

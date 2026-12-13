@@ -34,6 +34,7 @@ final class LoudnessMeter {
         double u1 = 0, u2 = 0, z1 = 0, z2 = 0; // stage 2 state
         double sum = 0;
         for (int i = 0; i < unsignedWaveform8bit.length; i++) {
+            // Mono downmix: reads about 3 to 6 dB under a true stereo BS.1770 value (analysis, not verified on TV).
             double x = ((unsignedWaveform8bit[i] & 0xFF) - 128) / 128.0;
             double y = B1[0] * x + B1[1] * x1 + B1[2] * x2 - A1[0] * y1 - A1[1] * y2;
             x2 = x1; x1 = x; y2 = y1; y1 = y;
