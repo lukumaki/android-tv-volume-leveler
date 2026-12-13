@@ -1,38 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TV Leveler</string>
-    <string name="app_subtitle">Evens out loud and quiet sound. Select on a card to change it.</string>
+    <string name="app_subtitle">Evens out loud and quiet sound.</string>
 
-    <string name="card_status">Status</string>
-    <string name="card_output">Output</string>
-    <string name="card_profile">Profile</string>
-    <string name="card_voice">Voice</string>
-    <string name="card_bass">Bass</string>
-    <string name="card_board">Board check</string>
+    <string name="tile_output">Output</string>
+    <string name="tile_profile">Profile</string>
+    <string name="tile_tone">Tone</string>
+    <string name="tile_board">Board check</string>
+    <string name="voice">Voice</string>
+    <string name="bass">Bass</string>
 
-    <string name="status_on">ON</string>
-    <string name="status_off">OFF</string>
-    <string name="status_on_warn">ON ⚠</string>
-    <string name="status_ok_detail">Effect attached, control granted.\nSelect turns it off.</string>
-    <string name="status_off_detail">Leveling is off.\nSelect turns it on.</string>
-    <string name="status_fail_detail">But not working: %1$s</string>
+    <string name="switch_on">ON</string>
+    <string name="switch_off">OFF</string>
+    <string name="status_ok_detail">Effect attached, control granted. Select turns it off.</string>
+    <string name="status_off_detail">Leveling is off. Select turns it on.</string>
+    <string name="status_fail_detail">⚠ On, but not working: %1$s</string>
     <string name="status_not_running">service not running yet</string>
 
     <string name="output_apps">Apps and streaming: covered</string>
     <string name="output_tuner">Built-in TV tuner channels: not covered</string>
 
-    <string name="voice_detail">Optional tone trim, about 2 to 4 kHz (centre about 2.8 kHz)</string>
-    <string name="bass_detail">Optional tone trim below 160 Hz</string>
+    <string name="hint_profile">◀ ▶ choose a profile, Select applies it</string>
+    <string name="tone_detail">Optional tone trims. Voice: about 2 to 4 kHz (centre about 2.8 kHz). Bass: below 160 Hz.</string>
+    <string name="hint_tone">◀ ▶ choose Voice or Bass, Select to adjust</string>
+    <string name="hint_adjusting">◀ ▶ change. Select or Back: done</string>
     <string name="voice_value">%1$+.0f dB</string>
     <string name="bass_value">%1$+.0f dB</string>
     <string name="bass_off">off</string>
     <string name="adjust_value">◀ %1$s ▶</string>
-    <string name="hint_select">Select to adjust</string>
-    <string name="hint_adjusting">◀ ▶ change. Select or Back: done</string>
     <string name="detail_with_hint">%1$s\n%2$s</string>
 
     <string name="board_ok">✓ OK</string>
     <string name="board_warn">⚠ Check</string>
     <string name="board_unknown">\? Unknown</string>
     <string name="board_line">%1$s: %2$s</string>
+
+    <string name="strip_processing">Processing. Loudness about %1$d LUFS, adjustment %2$+d dB</string>
+    <string name="strip_quiet">Processing. Loudness: no reading (quiet), adjustment %1$+d dB</string>
+    <string name="strip_off">Leveler off</string>
+    <string name="meter_no_permission">Level meter off: allow the microphone permission</string>
 </resources>
