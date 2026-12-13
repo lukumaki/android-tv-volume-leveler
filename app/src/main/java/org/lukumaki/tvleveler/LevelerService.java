@@ -67,6 +67,7 @@ public class LevelerService extends Service {
 
     // Meter: the Visualizer and its callbacks live on meterThread; the adjustment is owned by the main thread.
     private final LoudnessMeter meter = new LoudnessMeter();
+    private final AutoLevel level = new AutoLevel(); // main thread
     private HandlerThread meterThread;      // one per service, serializes every Visualizer call
     private Handler meterHandler;
     private Visualizer visualizer;          // meter thread only
@@ -104,17 +105,24 @@ public class LevelerService extends Service {
             }
             float dt = Math.min(0.25f, (now - lastTickMs) / 1000f); // bounded step: stable even if the meter reads after the gain
             lastTickMs = now;
-            double measured = now - lastSnapshotMs > METER_STALE_MS ? Double.NaN : meter.loudnessLufs();
+            boolean stale = now - lastSnapshotMs > METER_STALE_MS;
+            double measured = stale ? Double.NaN : meter.loudnessLufs();
+            double gated = stale ? Double.NaN : meter.gatedLoudnessLufs();
             loudness = measured;
-            double source = LoudnessMeter.sourceLoudness(measured, engine.appliedInputGain(), MEASURES_BEFORE_GAIN);
-            adjustment = LoudnessMeter.nextAdjustment(adjustment, source, params.agcRange, dt);
+            float gain = engine.appliedInputGain();
+            adjustment = level.next(adjustment,
+                    LoudnessMeter.sourceLoudness(measured, gain, MEASURES_BEFORE_GAIN),
+                    LoudnessMeter.sourceLoudness(gated, gain, MEASURES_BEFORE_GAIN),
+                    params.liftFraction, params.agcRange, dt);
             if (Math.abs(adjustment - pushedDb) >= 0.1f) { // skip effect writes for tiny moves
                 pushAutoLevel(true);
             }
             if (++ticks % 10 == 0) {
                 Log.i(DspEngine.TAG, String.format(Locale.US,
-                        "meter: loudness=%.1f LUFS adjustment=%+.1f dB range=%.0f dB input_gain=%+.1f dB",
-                        measured, adjustment, params.agcRange, engine.appliedInputGain()));
+                        "meter: loudness=%.1f LUFS gated=%.1f LUFS adjustment=%+.1f dB range=%.0f dB "
+                                + "lift_fraction=%.2f input_gain=%+.1f dB",
+                        measured, gated, adjustment, params.agcRange, params.liftFraction,
+                        engine.appliedInputGain()));
             }
             handler.postDelayed(this, METER_TICK_MS);
         }
@@ -208,7 +216,7 @@ public class LevelerService extends Service {
             params.applyExtras(extras);
             params.save(this);
             // A smaller profile range takes effect at once, before the next meter tick.
-            adjustment = LoudnessMeter.nextAdjustment(adjustment, Double.NaN, params.agcRange, 0f);
+            adjustment = level.next(adjustment, Double.NaN, Double.NaN, params.liftFraction, params.agcRange, 0f);
             pushAutoLevel(meterOn);
             if (intent.getBooleanExtra(EXTRA_RESTART, false)) engine.start(params);
             else engine.apply(params);
@@ -294,6 +302,7 @@ public class LevelerService extends Service {
             handler.post(() -> {
                 if (gen != meterGen) return; // stopped meanwhile; that stop already queued the close
                 meterOn = true;
+                level.reset();
                 meterStatus = "Measuring loudness (approximate)";
                 lastTickMs = SystemClock.elapsedRealtime();
                 pushAutoLevel(true);
@@ -340,6 +349,7 @@ public class LevelerService extends Service {
         handler.removeCallbacks(meterTick);
         meterOn = false;
         adjustment = 0f;
+        level.reset();
         loudness = Double.NaN;
         meterStatus = why;
         pushAutoLevel(false);

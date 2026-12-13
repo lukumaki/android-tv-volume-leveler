@@ -18,13 +18,13 @@ final class Params {
     static final float[] EQ_CUTOFFS = {160f, 2000f, 4000f, 20000f};
     static final String[] FLOAT_KEYS = {
             "comp_thr", "comp_ratio", "comp_makeup", "comp_attack", "comp_release",
-            "bass_thr_offset", "lift", "bass_cut", "lim_thr", "input_gain"};
+            "bass_thr_offset", "lift", "bass_cut", "lim_thr", "input_gain", "lift_fraction"};
     // {min, max} per FLOAT_KEYS entry, same order. Values outside are clamped; NaN/infinity are ignored.
     private static final float[][] RANGES = {
             {-60f, 0f}, {1f, 20f}, {0f, 30f}, {0.1f, 500f}, {10f, 5000f},
-            {-12f, 12f}, {0f, 10f}, {-12f, 6f}, {-20f, 0f}, {-30f, 10f}};
+            {-12f, 12f}, {0f, 10f}, {-12f, 6f}, {-20f, 0f}, {-30f, 10f}, {0f, 1f}};
 
-    private static final int PROFILES_VERSION = 2;
+    private static final int PROFILES_VERSION = 3;
 
     boolean enabled = true;
     int preset = 1; // fresh install: Auto
@@ -32,26 +32,27 @@ final class Params {
     // Compressor, identical on all 3 bands so the leveler does not change the tone.
     float compThr;        // dBFS, level above which gain is reduced
     float compRatio;      // N:1
-    float compMakeup;     // dB, gain added back after compression (lifts quiet passages)
-    float compAttack = 300f;   // ms
-    float compRelease = 2000f; // ms
-    float agcRange = 12f;      // dB, auto-level range (quiet raised / loud lowered by up to this); also the no-meter makeup
+    float compMakeup;     // dB, gain added back after compression; used only when the meter is not running
+    float compAttack = 40f;    // ms
+    float compRelease = 400f;  // ms
+    float agcRange = 12f;      // dB, auto-level range (quiet raised / loud lowered by up to this)
     float bassThrOffset = 0f;   // bass band threshold offset; 0 = same as other bands; all four profiles use 0
 
     float lift = 0f;    // dB, optional tone trim about 2-4 kHz, centre about 2.8 kHz (Voice card), UI range 0..+10; profiles set it (0 except Dialogue)
     float bassCut = 0f;   // dB, optional tone trim below 160 Hz (Bass card), UI range -12..+6, 0 = off (flat); profiles set it (0 except Dialogue)
     float limThr = -2f;   // dBFS, final peak limiter
     float inputGain = 0f; // dB
+    float liftFraction = 0.5f; // share of the gap to the target that auto-level lifts (cuts are always full)
 
-    /** Profiles from the spec table. Starting values, to be tuned by ear. */
+    /** Profiles from the leveling plan: the compressor is a peak catcher. Starting values, to be tuned by ear. */
     private static final float[][] PROFILES = {
-            // thr, ratio, attack, release, agcRange, lift (Voice), bassCut (Bass), bassThrOffset
-            {-16f, 2f, 300f, 2000f, 6f, 0f, 0f, 0f},     // Light
-            {-22f, 3f, 300f, 2000f, 12f, 0f, 0f, 0f},    // Auto
-            {-28f, 6f, 300f, 2000f, 20f, 0f, 0f, 0f},    // Night
-            {-22f, 3f, 300f, 2000f, 12f, 4f, -4f, 0f}};  // Dialogue
+            // thr, ratio, attack, release, agcRange, lift (Voice), bassCut (Bass), bassThrOffset, makeup, liftFraction
+            {-10f, 2f, 40f, 400f, 6f, 0f, 0f, 0f, 3f, 0.5f},      // Light
+            {-10f, 2f, 40f, 400f, 12f, 0f, 0f, 0f, 5f, 0.5f},     // Auto
+            {-16f, 3f, 40f, 400f, 20f, 0f, 0f, 0f, 8f, 0.75f},    // Night
+            {-10f, 2f, 40f, 400f, 12f, 4f, -4f, 0f, 5f, 0.75f}};  // Dialogue
 
-    /** Loads a whole profile (clamped to 0..3). Makeup = agcRange: the fallback when no loudness meter runs. */
+    /** Loads a whole profile (clamped to 0..3). Makeup is the no-meter fallback, kept below the range. */
     void applyPreset(int p) {
         p = Math.max(0, Math.min(PROFILES.length - 1, p));
         preset = p;
@@ -61,10 +62,11 @@ final class Params {
         compAttack = r[2];
         compRelease = r[3];
         agcRange = r[4];
-        compMakeup = r[4];
         lift = r[5];
         bassCut = r[6];
         bassThrOffset = r[7];
+        compMakeup = r[8];
+        liftFraction = r[9];
     }
 
     /** Pre-EQ gains per EQ_CUTOFFS band: Bass below 160 Hz, Voice 2 to 4 kHz, nothing elsewhere. */
@@ -97,13 +99,16 @@ final class Params {
     }
 
     static Params load(Context c) {
-        SharedPreferences sp = prefs(c);
+        return load(prefs(c));
+    }
+
+    static Params load(SharedPreferences sp) {
         Params p = new Params();
         p.applyPreset(sp.getInt("preset", 1));
         p.enabled = sp.getBoolean("enabled", true);
         if (sp.getInt("profiles_v", 0) != PROFILES_VERSION) {
-            // Old six-profile install: stored values and preset index are meaningless; keep only the clamped index.
-            p.save(c);
+            // Older profile table: stored values are replaced by the new defaults once; keep only the clamped index.
+            p.save(sp);
             return p;
         }
         p.compThr = fit("comp_thr", sp.getFloat("comp_thr", p.compThr), p.compThr);
@@ -116,11 +121,16 @@ final class Params {
         p.bassCut = fit("bass_cut", sp.getFloat("bass_cut", p.bassCut), p.bassCut);
         p.limThr = fit("lim_thr", sp.getFloat("lim_thr", p.limThr), p.limThr);
         p.inputGain = fit("input_gain", sp.getFloat("input_gain", p.inputGain), p.inputGain);
+        p.liftFraction = fit("lift_fraction", sp.getFloat("lift_fraction", p.liftFraction), p.liftFraction);
         return p;
     }
 
     void save(Context c) {
-        prefs(c).edit()
+        save(prefs(c));
+    }
+
+    void save(SharedPreferences sp) {
+        sp.edit()
                 .putBoolean("enabled", enabled)
                 .putInt("preset", preset)
                 .putInt("profiles_v", PROFILES_VERSION)
@@ -134,6 +144,7 @@ final class Params {
                 .putFloat("bass_cut", bassCut)
                 .putFloat("lim_thr", limThr)
                 .putFloat("input_gain", inputGain)
+                .putFloat("lift_fraction", liftFraction)
                 .apply();
     }
 
@@ -150,6 +161,7 @@ final class Params {
             case "bass_cut": bassCut = fit(key, v, bassCut); break;
             case "lim_thr": limThr = fit(key, v, limThr); break;
             case "input_gain": inputGain = fit(key, v, inputGain); break;
+            case "lift_fraction": liftFraction = fit(key, v, liftFraction); break;
         }
     }
 
@@ -169,9 +181,9 @@ final class Params {
     public String toString() {
         return String.format(java.util.Locale.US,
                 "enabled=%b preset=%s thr=%.1f ratio=%.1f makeup=%.1f atk=%.0f rel=%.0f "
-                        + "bassThr=%+.1f lift=%.1f bassCut=%.1f lim=%.1f in=%.1f",
+                        + "bassThr=%+.1f lift=%.1f bassCut=%.1f lim=%.1f in=%.1f liftFraction=%.2f",
                 enabled, PRESET_NAMES[preset], compThr, compRatio, compMakeup, compAttack,
-                compRelease, bassThrOffset, lift, bassCut, limThr, inputGain);
+                compRelease, bassThrOffset, lift, bassCut, limThr, inputGain, liftFraction);
     }
 
     private static SharedPreferences prefs(Context c) {

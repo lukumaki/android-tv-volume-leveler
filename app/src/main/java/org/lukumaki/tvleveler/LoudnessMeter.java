@@ -1,8 +1,8 @@
 package org.lukumaki.tvleveler;
 
 /**
- * Approximate loudness (LUFS, ITU-R BS.1770 style) from Visualizer waveform snapshots, and the auto-level step.
- * Pure Java, no Android calls. addSnapshot and loudnessLufs are synchronized: capture thread writes, others read.
+ * Approximate loudness (LUFS, ITU-R BS.1770 style) from Visualizer waveform snapshots: a 400 ms momentary reading
+ * and a 3 s gated reading. Pure Java, no Android calls. All access is synchronized: capture thread writes, others read.
  *
  * Limits: the sample rate is assumed 48 kHz (the Visualizer does not report it reliably); samples are 8-bit;
  * snapshots (1024 samples, about 21 ms) are not continuous, so the window is the mean of per-snapshot mean squares.
@@ -10,11 +10,11 @@ package org.lukumaki.tvleveler;
 final class LoudnessMeter {
     /** Snapshots averaged: 8 = about 400 ms at the 20 Hz maximum capture rate. */
     static final int WINDOW = 8;
+    /** Snapshots in the gated reading: 60 = about 3 s at 20 Hz. */
+    static final int GATE_WINDOW = 60;
     static final double TARGET_LUFS = -20;
     static final double HOLD_BELOW_LUFS = -50;
     private static final double SILENCE_LUFS = -70;
-    private static final float TAU_DOWN_S = 0.3f;
-    private static final float TAU_UP_S = 2.0f;
     // Filter state is reset per snapshot; the high-pass stage settles in about 200 samples, so skip them.
     private static final int SETTLE = 256;
 
@@ -27,6 +27,9 @@ final class LoudnessMeter {
     private final double[] ring = new double[WINDOW];
     private int count; // snapshots stored, up to WINDOW
     private int next;
+    private final double[] longRing = new double[GATE_WINDOW];
+    private int longCount; // up to GATE_WINDOW
+    private int longNext;
 
     synchronized void addSnapshot(byte[] unsignedWaveform8bit) {
         if (unsignedWaveform8bit == null || unsignedWaveform8bit.length <= SETTLE) return;
@@ -42,14 +45,20 @@ final class LoudnessMeter {
             u2 = u1; u1 = y; z2 = z1; z1 = z;
             if (i >= SETTLE) sum += z * z;
         }
-        ring[next] = sum / (unsignedWaveform8bit.length - SETTLE);
+        double ms = sum / (unsignedWaveform8bit.length - SETTLE);
+        ring[next] = ms;
         next = (next + 1) % WINDOW;
         if (count < WINDOW) count++;
+        longRing[longNext] = ms;
+        longNext = (longNext + 1) % GATE_WINDOW;
+        if (longCount < GATE_WINDOW) longCount++;
     }
 
     synchronized void reset() {
         count = 0;
         next = 0;
+        longCount = 0;
+        longNext = 0;
     }
 
     /** -0.691 + 10 log10(mean square of K-weighted samples) over the window; NaN with no data or below -70. */
@@ -58,34 +67,39 @@ final class LoudnessMeter {
         double ms = 0;
         for (int i = 0; i < count; i++) ms += ring[i];
         ms /= count;
+        return lufs(ms);
+    }
+
+    /**
+     * Over the last 3 s: mean square of only the snapshots no more than 10 LU below the ungated 3 s mean (a lower
+     * relative gate as in BS.1770, so pauses do not count). NaN with no data or below -70.
+     */
+    synchronized double gatedLoudnessLufs() {
+        if (longCount == 0) return Double.NaN;
+        double mean = 0;
+        for (int i = 0; i < longCount; i++) mean += longRing[i];
+        mean /= longCount;
+        if (Double.isNaN(lufs(mean))) return Double.NaN;
+        double gate = mean * 0.1; // -10 LU
+        double ms = 0;
+        int n = 0;
+        for (int i = 0; i < longCount; i++) {
+            if (longRing[i] >= gate) {
+                ms += longRing[i];
+                n++;
+            }
+        }
+        return lufs(ms / n); // n >= 1: the largest snapshot is always above a tenth of the mean
+    }
+
+    private static double lufs(double ms) {
         if (!(ms > 0)) return Double.NaN;
         double lufs = -0.691 + 10 * Math.log10(ms);
         return lufs < SILENCE_LUFS ? Double.NaN : lufs;
     }
 
-    /**
-     * Next auto-level adjustment (dB): moves toward clamp(target - loudness, +-range), down with a 0.3 s time constant,
-     * up with 2 s. Holds (still clamped to +-range) on NaN/infinite loudness or below -50 LUFS. Always within +-range.
-     */
-    static float nextAdjustment(float currentDb, double loudnessLufs, float rangeDb, float dtSeconds) {
-        float range = Float.isNaN(rangeDb) ? 0f : Math.abs(rangeDb);
-        float cur = Float.isNaN(currentDb) ? 0f : clamp(currentDb, range);
-        if (Double.isNaN(loudnessLufs) || Double.isInfinite(loudnessLufs) || loudnessLufs < HOLD_BELOW_LUFS
-                || !(dtSeconds > 0)) {
-            return cur;
-        }
-        float desired = clamp((float) (TARGET_LUFS - loudnessLufs), range);
-        float tau = desired < cur ? TAU_DOWN_S : TAU_UP_S;
-        float alpha = (float) (1 - Math.exp(-dtSeconds / tau));
-        return clamp(cur + (desired - cur) * alpha, range);
-    }
-
     /** Loudness of the source before the input gain. A meter after the gain sees source + gain, so remove it. */
     static double sourceLoudness(double measured, float appliedGainDb, boolean measuresBeforeGain) {
         return measuresBeforeGain ? measured : measured - appliedGainDb;
-    }
-
-    private static float clamp(float v, float range) {
-        return Math.max(-range, Math.min(range, v));
     }
 }

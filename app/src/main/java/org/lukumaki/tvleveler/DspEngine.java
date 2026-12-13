@@ -136,7 +136,7 @@ final class DspEngine {
     private static MbcBand band(float cutoff, float attack, float release, float ratio,
                                 float threshold, float makeup) {
         return new MbcBand(true, cutoff, attack, release, ratio, threshold,
-                6f /* knee */, -90f /* gate off */, 1f /* no expander */, 0f, makeup);
+                12f /* knee */, -90f /* gate off */, 1f /* no expander */, 0f, makeup);
     }
 
     void release() {

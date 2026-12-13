@@ -58,15 +58,15 @@ public class ParamsTest {
     }
 
     private static final float[][] TABLE = {
-            // thr, ratio, makeup (= agcRange), attack, release, lift (Voice), bassCut (Bass), bassThrOffset, agcRange
-            {-16f, 2f, 6f, 300f, 2000f, 0f, 0f, 0f, 6f},     // Light
-            {-22f, 3f, 12f, 300f, 2000f, 0f, 0f, 0f, 12f},   // Auto
-            {-28f, 6f, 20f, 300f, 2000f, 0f, 0f, 0f, 20f},   // Night
-            {-22f, 3f, 12f, 300f, 2000f, 4f, -4f, 0f, 12f}}; // Dialogue
+            // thr, ratio, makeup, attack, release, lift (Voice), bassCut (Bass), bassThrOffset, agcRange, liftFraction
+            {-10f, 2f, 3f, 40f, 400f, 0f, 0f, 0f, 6f, 0.5f},      // Light
+            {-10f, 2f, 5f, 40f, 400f, 0f, 0f, 0f, 12f, 0.5f},     // Auto
+            {-16f, 3f, 8f, 40f, 400f, 0f, 0f, 0f, 20f, 0.75f},    // Night
+            {-10f, 2f, 5f, 40f, 400f, 4f, -4f, 0f, 12f, 0.75f}};  // Dialogue
 
     private static float[] row(Params p) {
         return new float[] {p.compThr, p.compRatio, p.compMakeup, p.compAttack, p.compRelease,
-                p.lift, p.bassCut, p.bassThrOffset, p.agcRange};
+                p.lift, p.bassCut, p.bassThrOffset, p.agcRange, p.liftFraction};
     }
 
     @Test
@@ -168,13 +168,14 @@ public class ParamsTest {
             case "lift": return p.lift;
             case "bass_cut": return p.bassCut;
             case "lim_thr": return p.limThr;
+            case "lift_fraction": return p.liftFraction;
             default: return p.inputGain;
         }
     }
 
     private static final float[][] LIMITS = {
             {-60f, 0f}, {1f, 20f}, {0f, 30f}, {0.1f, 500f}, {10f, 5000f},
-            {-12f, 12f}, {0f, 10f}, {-12f, 6f}, {-20f, 0f}, {-30f, 10f}};
+            {-12f, 12f}, {0f, 10f}, {-12f, 6f}, {-20f, 0f}, {-30f, 10f}, {0f, 1f}};
 
     @Test
     public void setClampsToRangeForEveryKey() {
@@ -229,7 +230,7 @@ public class ParamsTest {
         p.applyExtras(extras("lift", 7f, "preset", 3)); // map order must not matter
         assertEquals(3, p.preset);
         assertEquals(7f, p.lift, 0f); // Dialogue lift is 4, the extra wins
-        assertEquals(-22f, p.compThr, 0f);
+        assertEquals(-10f, p.compThr, 0f);
     }
 
     @Test
@@ -249,5 +250,75 @@ public class ParamsTest {
         assertEquals(4f, p.lift, 0f);
         assertEquals(-2.5f, p.bassCut, 0f);
         assertEquals(false, p.enabled);
+    }
+
+    @Test
+    public void liftFractionExtraIsClampedToZeroToOne() {
+        Params p = new Params();
+        p.applyExtras(extras("lift_fraction", 2f));
+        assertEquals(1f, p.liftFraction, 0f);
+        p.applyExtras(extras("lift_fraction", -1d));
+        assertEquals(0f, p.liftFraction, 0f);
+        p.applyExtras(extras("preset", 2, "lift_fraction", 0.25f));
+        assertEquals(0.25f, p.liftFraction, 0f);
+    }
+
+    @Test
+    public void oldStoredVersionGetsTheNewDefaultsOnce() {
+        FakePrefs sp = new FakePrefs();
+        sp.edit().putInt("profiles_v", 2).putInt("preset", 2).putFloat("comp_thr", -28f)
+                .putFloat("comp_makeup", 20f).putFloat("comp_attack", 300f).putFloat("lift_fraction", 1f).apply();
+        Params p = Params.load(sp);
+        assertEquals(2, p.preset);
+        org.junit.Assert.assertArrayEquals(TABLE[2], row(p), 0f);
+        assertEquals(3, sp.getInt("profiles_v", 0));
+        assertEquals(-16f, sp.getFloat("comp_thr", 0f), 0f);
+        assertEquals(0.75f, sp.getFloat("lift_fraction", 0f), 0f);
+    }
+
+    @Test
+    public void currentStoredVersionKeepsTunedValues() {
+        FakePrefs sp = new FakePrefs();
+        Params p = new Params();
+        p.applyPreset(1);
+        p.set("lift_fraction", 0.3f);
+        p.set("comp_thr", -12f);
+        p.save(sp);
+        Params q = Params.load(sp);
+        assertEquals(0.3f, q.liftFraction, 0f);
+        assertEquals(-12f, q.compThr, 0f);
+        assertEquals(1, q.preset);
+    }
+
+    /** In-memory SharedPreferences: edits apply at once. */
+    private static final class FakePrefs implements android.content.SharedPreferences {
+        final java.util.Map<String, Object> m = new java.util.HashMap<>();
+
+        @Override public java.util.Map<String, ?> getAll() { return m; }
+        @Override public String getString(String k, String d) { return m.containsKey(k) ? (String) m.get(k) : d; }
+        @Override public java.util.Set<String> getStringSet(String k, java.util.Set<String> d) { return d; } // unused
+        @Override public int getInt(String k, int d) { return m.containsKey(k) ? (Integer) m.get(k) : d; }
+        @Override public long getLong(String k, long d) { return m.containsKey(k) ? (Long) m.get(k) : d; }
+        @Override public float getFloat(String k, float d) { return m.containsKey(k) ? (Float) m.get(k) : d; }
+        @Override public boolean getBoolean(String k, boolean d) { return m.containsKey(k) ? (Boolean) m.get(k) : d; }
+        @Override public boolean contains(String k) { return m.containsKey(k); }
+        @Override public void registerOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener l) { }
+        @Override public void unregisterOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener l) { }
+
+        @Override public Editor edit() {
+            return new Editor() {
+                private Editor put(String k, Object v) { m.put(k, v); return this; }
+                @Override public Editor putString(String k, String v) { return put(k, v); }
+                @Override public Editor putStringSet(String k, java.util.Set<String> v) { return put(k, v); }
+                @Override public Editor putInt(String k, int v) { return put(k, v); }
+                @Override public Editor putLong(String k, long v) { return put(k, v); }
+                @Override public Editor putFloat(String k, float v) { return put(k, v); }
+                @Override public Editor putBoolean(String k, boolean v) { return put(k, v); }
+                @Override public Editor remove(String k) { m.remove(k); return this; }
+                @Override public Editor clear() { m.clear(); return this; }
+                @Override public boolean commit() { return true; }
+                @Override public void apply() { }
+            };
+        }
     }
 }

@@ -34,20 +34,26 @@ Not tested:
 
 ## Profiles
 
-Fresh-install default: Auto. Numbers are starting values, to be tuned by ear. Limiter: -2 dBFS. Three identical compressor bands (crossovers 250 Hz and 4 kHz), attack 300 ms, release 2000 ms, knee 6 dB for all four. Makeup equals the auto-level range (the no-meter fallback). Installs that stored the earlier six profiles are reset to the new values once, keeping the stored profile index clamped to the four.
+Fresh-install default: Auto. Numbers are starting values, to be tuned by ear. Limiter: -2 dBFS. The compressor is only a peak catcher; the loudness meter does the leveling. Three identical compressor bands (crossovers 250 Hz and 4 kHz), attack 40 ms, release 400 ms, knee 12 dB for all four. Makeup is used only when the meter is not running, and is kept below the range so this fallback does not push into the limiter. Lift fraction is the share of the gap to the target that auto-level lifts (cuts are always full). When an update changes the profile table (stored-settings version, now 3), stored values are replaced by the new profile values once, keeping the stored profile index clamped to the four. These values are not yet tested on the TV.
 
-| Profile | For | Range dB | Threshold dB | Ratio | Voice | Bass |
-|---|---|---|---|---|---|---|
-| Light | Music and clips | 6 | -16 | 2:1 | 0 | 0 |
-| Auto | Films, series, YouTube | 12 | -22 | 3:1 | 0 | 0 |
-| Night | Watching quietly at night, noisy rooms | 20 | -28 | 6:1 | 0 | 0 |
-| Dialogue | Speech first: Auto plus clearer speech | 12 | -22 | 3:1 | +4 | -4 |
+| Profile | For | Range dB | Threshold dB | Ratio | Makeup dB | Lift fraction | Voice | Bass |
+|---|---|---|---|---|---|---|---|---|
+| Light | Music and clips | 6 | -10 | 2:1 | 3 | 0.5 | 0 | 0 |
+| Auto | Films, series, YouTube | 12 | -10 | 2:1 | 5 | 0.5 | 0 | 0 |
+| Night | Watching quietly at night, noisy rooms | 20 | -16 | 3:1 | 8 | 0.75 | 0 | 0 |
+| Dialogue | Speech first: Auto plus clearer speech | 12 | -10 | 2:1 | 5 | 0.75 | +4 | -4 |
 
 Voice and Bass use a 4-band pre-EQ with top edges 160, 2000, 4000 and 20000 Hz: Bass changes only below 160 Hz, Voice only 2 to 4 kHz.
 
 ## Auto-level (loudness meter)
 
-The service measures how loud the output mix is and turns the effect's input gain up or down to hold about -20 LUFS, within the profile's range (6, 12, 20 or 12 dB). It reads Android's `Visualizer` on the global mix (session 0) at the maximum rate (about 20 snapshots of 1024 samples per second), K-weights each snapshot (ITU-R BS.1770 filters for 48 kHz) and averages the last 8 snapshots (about 400 ms) every 100 ms. Gain goes down with a 0.3 s time constant and up with 2 s. Below -50 LUFS (silence, pauses) the gain stays where it is, so noise is not raised. While the meter runs, the compressor's makeup is 0; without it (no permission, a meter error, or no meter data for 10 s) the gain adjustment is 0 and the makeup is the stored value (the profile's range), the old static behaviour. The service retries the meter every watchdog tick (15 s).
+The service measures how loud the output mix is and turns the effect's input gain up or down to hold about -20 LUFS, within the profile's range (6, 12, 20 or 12 dB). It reads Android's `Visualizer` on the global mix (session 0) at the maximum rate (about 20 snapshots of 1024 samples per second), K-weights each snapshot (ITU-R BS.1770 filters for 48 kHz) and keeps two readings, updated every 100 ms: momentary (the last 8 snapshots, about 400 ms) and gated (the last 60 snapshots, about 3 s, counting only snapshots no more than 10 LU below the 3 s average, so pauses do not pull it down).
+
+- Cut: when the momentary reading is above the target, the gain goes down by the full difference, at once, with a 0.3 s time constant.
+- Lift: otherwise the gain aims at the lift fraction (0.5 or 0.75 by profile) of the gap between the target and the gated reading, never below 0. Raising starts only after that aim has stayed above the current gain for 3 s in a row, then moves with a 4 s time constant. A quiet part of a song is lifted only partly and late, so the song keeps its own dynamics.
+- Silence: below -50 LUFS (silence, pauses) the gain stays where it is, so noise is not raised. After 5 s of continuous silence it drifts toward 0 dB with a 4 s time constant, so a loud start after a long silence does not get an old lift. Any reading at -50 LUFS or above restarts the 5 s count.
+
+While the meter runs, the compressor's makeup is 0; without it (no permission, a meter error, or no meter data for 10 s) the gain adjustment is 0 and the makeup is the stored value (see the profile table), the static fallback. The cut, partial and patient lift and silence drift are not yet tested on the TV. The service retries the meter every watchdog tick (15 s).
 
 It needs the `RECORD_AUDIO` permission. The meter only computes a level number; no audio is stored or sent, and the app still has no INTERNET permission. Grant it over adb:
 
@@ -56,14 +62,14 @@ adb shell pm grant org.lukumaki.tvleveler android.permission.RECORD_AUDIO
 adb shell pm revoke org.lukumaki.tvleveler android.permission.RECORD_AUDIO   # revert
 ```
 
-While the meter runs, the service logs one line per second under the tag `TVLeveler`: loudness, adjustment, range and applied input gain (`adb logcat -s TVLeveler`).
+While the meter runs, the service logs one line per second under the tag `TVLeveler`: momentary and gated loudness, adjustment, range, lift fraction and applied input gain (`adb logcat -s TVLeveler`).
 
 What it does not do:
 
 - The reading is approximate: 8-bit samples, short snapshots with gaps, a sample rate assumed to be 48 kHz. It is "about" LUFS, not a calibrated meter.
 - The Visualizer waveform is a mono downmix, so the reading is about 3 to 6 dB lower than a true stereo BS.1770 loudness; the -20 LUFS target is to be tuned by ear. This is from documentation and analysis, not verified on the TV.
 - Built-in tuner audio never reaches the mixer, so it is not measured or leveled.
-- Apps that opt out of audio capture may read as silence. The meter then holds the last adjustment (it does not fall back to the fixed makeup).
+- Apps that opt out of audio capture may read as silence. The meter then holds the last adjustment for 5 s and then drifts it to 0 dB (it does not fall back to the fixed makeup).
 - The meter is assumed to read the mix before this effect's input gain (`MEASURES_BEFORE_GAIN = true` in `LevelerService`). This is indicated on the TV, not proven. If a check shows the meter reads after the gain, set the constant to false: the service then subtracts the applied gain from the reading.
 
 Verified on the test TV (with a throwaway test app, not this app): `new Visualizer(0)` opens with only `RECORD_AUDIO` granted; capture size range 128..1024, maximum capture rate 20 Hz; the waveform is unsigned 8-bit (128 = silence, exactly 128 for digital silence); it followed YouTube over HDMI ARC at about -14 dB RMS with peaks about -6 dB.
@@ -109,7 +115,7 @@ adb shell am start-foreground-service -n org.lukumaki.tvleveler/.LevelerService 
   --ei preset 1 --ez enabled true --ef lift 0 --ef bass_cut 0
 ```
 
-Extras: `preset` (int 0..3, order as in the table), `enabled` (bool), and floats `comp_thr`, `comp_ratio`, `comp_makeup`, `comp_attack`, `comp_release`, `bass_thr_offset`, `lift` (Voice), `bass_cut` (Bass), `lim_thr`, `input_gain`. Values are saved. Values outside these ranges are clamped; NaN and infinite values are ignored (old value kept), and so are values already stored on the device when the app loads them.
+Extras: `preset` (int 0..3, order as in the table), `enabled` (bool), and floats `comp_thr`, `comp_ratio`, `comp_makeup`, `comp_attack`, `comp_release`, `bass_thr_offset`, `lift` (Voice), `bass_cut` (Bass), `lim_thr`, `input_gain`, `lift_fraction`. Values are saved. Values outside these ranges are clamped; NaN and infinite values are ignored (old value kept), and so are values already stored on the device when the app loads them.
 
 | Key | Min | Max |
 |---|---|---|
@@ -123,6 +129,7 @@ Extras: `preset` (int 0..3, order as in the table), `enabled` (bool), and floats
 | `bass_cut` | -12 | 6 |
 | `lim_thr` | -20 | 0 |
 | `input_gain` | -30 | 10 |
+| `lift_fraction` | 0 | 1 |
 
 `input_gain` is an offset: the effect gets `input_gain` plus the auto-level adjustment, clamped to -30..+25 dB.
 
@@ -141,7 +148,7 @@ Reverts:
 - Session-0 effects are deprecated in Android. A firmware update may break them.
 - Another app holding the effect conflicts with this one. After 2 failed re-attaches in a row the watchdog waits 60 s instead of 15 s between tries and the title tile says "Another app holds the audio effect"; it returns to 15 s once the effect has control again.
 - On Android 13+ the foreground notification may stay hidden: POST_NOTIFICATIONS is declared but not requested at runtime. The service still runs.
-- Existing installs keep their stored values after an update.
+- An update that changes the profile table (stored-settings version) replaces stored values with the new profile values once; adb-tuned values are lost then. Otherwise stored values survive an update.
 - The foreground notification says "TV Leveler running" even when leveling is switched off (the service stays up so the effect can be switched back on).
 - Profile numbers are untuned.
 - Auto-level needs `RECORD_AUDIO`; without it the app uses the fixed makeup. The loop is untested on the TV.

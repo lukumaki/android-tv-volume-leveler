@@ -1,5 +1,14 @@
 # Session Log
 
+## 2026-12-13: Leveling fix (full cut, partial and patient lift, peak catcher)
+
+- **Date:** 2026-12-13
+- **Objective:** Leveling plan Task 1: keep a song's own dynamics while evening out programme loudness; plus drift to 0 dB after 5 s of silence.
+- **Actions Taken:** Tests first. `LoudnessMeter` gained a 3 s gated reading (lower relative gate -10 LU); new pure `AutoLevel` (full cut 0.3 s, lift = fraction x gated gap after 3 s wait with 4 s constant, hold then 4 s drift to 0 after 5 s of silence); `Params` gained `lift_fraction` (0..1), peak-catcher compressor (40/400 ms, -10/2 except Night -16/3), makeup 3/5/8/5, `profiles_v` 3; knee 12 dB; log line adds gated loudness and lift fraction; README. Local commit, not pushed.
+- **Results:** Unit tests, lint (same 6 old warnings) and assembleDebug pass. Not run on the TV.
+- **Open Issues:** All new behaviour untested on the TV; numbers are guesses to tune by ear; the version bump resets adb-tuned values once.
+- **Next Step:** Controller installs and checks the quiet-part/bass-return song and speech with pauses by ear and in the log.
+
 ## 2026-12-13: Five-tile centered screen
 
 - **Date:** 2026-12-13
