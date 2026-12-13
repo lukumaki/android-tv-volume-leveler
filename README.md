@@ -74,7 +74,9 @@ What it does not do:
 
 Verified on the test TV (with a throwaway test app, not this app): `new Visualizer(0)` opens with only `RECORD_AUDIO` granted; capture size range 128..1024, maximum capture rate 20 Hz; the waveform is unsigned 8-bit (128 = silence, exactly 128 for digital silence); it followed YouTube over HDMI ARC at about -14 dB RMS with peaks about -6 dB.
 
-Not tested on the TV: the auto-level loop itself (meter, gain changes, fallback, logging), whether the as-played scaling mode the app now sets changes those levels, and how the reading compares with a real LUFS meter.
+Verified on the TV with the previous auto-level loop (before the cut, lift and silence rules above): the meter follows YouTube over HDMI ARC; the adjustment reached +12 dB on quiet speech and about -3 dB on loud music; the reading did not rise with the applied gain (indicated, not proven).
+
+Not tested on the TV: the current cut, partial and patient lift and silence-drift rules and the new profile values, the fallback, whether the as-played scaling mode changes the levels, and how the reading compares with a real LUFS meter.
 
 ## Screen and controls
 
@@ -151,7 +153,7 @@ Reverts:
 - An update that changes the profile table (stored-settings version) replaces stored values with the new profile values once; adb-tuned values are lost then. Otherwise stored values survive an update.
 - The foreground notification says "TV Leveler running" even when leveling is switched off (the service stays up so the effect can be switched back on).
 - Profile numbers are untuned.
-- Auto-level needs `RECORD_AUDIO`; without it the app uses the fixed makeup. The loop is untested on the TV.
+- Auto-level needs `RECORD_AUDIO`; without it the app uses the fixed makeup. The current leveling rules are untested on the TV.
 
 ## Credits and license
 
