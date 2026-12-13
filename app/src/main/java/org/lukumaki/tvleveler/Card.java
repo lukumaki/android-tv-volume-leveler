@@ -40,8 +40,7 @@ final class Card extends LinearLayout {
     /** Puts a view at the right end of the title row, e.g. the ON/OFF switch. */
     void addEnd(View v) {
         LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
-        lp.setMarginStart(dp(40)); // also room for a scaled-up view's overhang
-        lp.setMarginEnd(dp(16));
+        lp.setMargins(dp(40), dp(12), dp(16), dp(12)); // room on every side for a 1.5x-scaled view's overhang
         header.addView(v, lp);
     }
 

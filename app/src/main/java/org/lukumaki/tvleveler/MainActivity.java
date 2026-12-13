@@ -102,6 +102,7 @@ public class MainActivity extends Activity {
             send(new Intent().putExtra("enabled", params.enabled));
         });
         profile.setOnClickListener(v -> {
+            if (chipCursor == params.preset) return; // re-applying would reset Voice/Bass and adb-tuned values
             params.applyPreset(chipCursor);
             send(new Intent().putExtra("preset", chipCursor));
         });
