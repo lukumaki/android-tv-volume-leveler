@@ -23,8 +23,42 @@ final class DspEngine {
     // Band split points; every band gets the same compressor settings (Params.mbcBands).
     private static final float[] MBC_CUTOFFS = {250f, 4000f, 20000f};
 
+    // Total input gain limits: the adb offset (-30..+10) plus the auto-level adjustment (up to +-20).
+    static final float MIN_TOTAL_GAIN = -30f;
+    static final float MAX_TOTAL_GAIN = 25f;
+
+    /** Input gain sent to the effect: adb offset (Params.inputGain) plus auto-level adjustment, clamped. */
+    static float totalInputGain(float offsetDb, float adjustmentDb) {
+        return Math.max(MIN_TOTAL_GAIN, Math.min(MAX_TOTAL_GAIN, offsetDb + adjustmentDb));
+    }
+
     private DynamicsProcessing dp;
     private String status = "Not started";
+    // Auto-level state, applied on top of Params without changing them. Main thread only.
+    private Params last;
+    private float adjustmentDb;
+    private boolean meterActive;
+
+    /** Sets the auto-level adjustment; a meter on/off change re-applies everything (makeup 0 vs fallback). */
+    void setAutoLevel(float adjustment, boolean meterOn) {
+        boolean modeChanged = meterOn != meterActive;
+        adjustmentDb = adjustment;
+        meterActive = meterOn;
+        if (dp == null || last == null) return;
+        if (modeChanged) {
+            apply(last);
+            return;
+        }
+        try {
+            dp.setInputGainAllChannelsTo(totalInputGain(last.inputGain, adjustmentDb));
+        } catch (Throwable t) {
+            Log.e(TAG, "input gain failed", t);
+        }
+    }
+
+    float appliedInputGain() {
+        return totalInputGain(last == null ? 0f : last.inputGain, adjustmentDb);
+    }
 
     String status() {
         return status;
@@ -68,9 +102,10 @@ final class DspEngine {
     }
 
     void apply(Params p) {
+        last = p;
         if (dp == null) return;
         try {
-            dp.setInputGainAllChannelsTo(p.inputGain);
+            dp.setInputGainAllChannelsTo(totalInputGain(p.inputGain, adjustmentDb));
 
             Eq eq = new Eq(true, true, Params.EQ_CUTOFFS.length);
             float[] eqGain = Params.eqGains(p);
@@ -82,6 +117,7 @@ final class DspEngine {
             Mbc mbc = new Mbc(true, true, MBC_CUTOFFS.length);
             float[][] b = Params.mbcBands(p);
             for (int i = 0; i < MBC_CUTOFFS.length; i++) {
+                if (meterActive) b[i][4] = 0f; // the meter's input gain does the lifting; stored makeup is the fallback
                 mbc.setBand(i, band(MBC_CUTOFFS[i], b[i][0], b[i][1], b[i][2], b[i][3], b[i][4]));
             }
             dp.setMbcAllChannelsTo(mbc);

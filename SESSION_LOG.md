@@ -1,5 +1,14 @@
 # Session Log
 
+## 2026-12-13: Loudness meter and auto-level
+
+- **Date:** 2026-12-13
+- **Objective:** Polish plan Task 2: Visualizer loudness meter driving the input gain.
+- **Actions Taken:** Pure `LoudnessMeter` (BS.1770 K-weighting at 48 kHz, 8-snapshot window, `nextAdjustment` 0.3 s down / 2 s up, hold below -50 LUFS) with tests written first; service runs the Visualizer on its own thread, 100 ms tick on the main thread, fallback to stored makeup on no permission or error, 1 log line per second; engine input gain = offset + adjustment clamped -30..+25, makeup 0 while metering; `RECORD_AUDIO` in the manifest; README section. Local commit, not pushed.
+- **Results:** Unit tests, lint (0 errors, 6 old warnings) and assembleDebug pass. Not run on the TV.
+- **Open Issues:** `MEASURES_BEFORE_GAIN` unproven; as-played scaling now set (earlier level readings may have been normalized); opt-out apps hold the last adjustment instead of falling back.
+- **Next Step:** Controller's on-TV check of the loop and logs; Task 3 UI.
+
 ## 2026-12-13: Four profiles and clearer-speech bands
 
 - **Date:** 2026-12-13

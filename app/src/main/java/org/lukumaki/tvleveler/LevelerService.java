@@ -2,6 +2,7 @@ package org.lukumaki.tvleveler;
 
 // Adapted from colsonj/dialogue-mode (MIT).
 
+import android.Manifest;
 import android.app.ForegroundServiceStartNotAllowedException;
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -9,15 +10,21 @@ import android.app.NotificationManager;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.pm.ServiceInfo;
 import android.media.AudioDeviceCallback;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
+import android.media.audiofx.Visualizer;
 import android.os.Build;
 import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
+
+import java.util.Locale;
 
 /**
  * Foreground service that keeps the global DynamicsProcessing effect alive.
@@ -38,6 +45,15 @@ public class LevelerService extends Service {
         return failures >= BACKOFF_AFTER ? WATCHDOG_BACKOFF_MS : WATCHDOG_MS;
     }
 
+    /**
+     * Open-loop assumption: the Visualizer on session 0 reads the mix before this effect's input gain.
+     * Indicated on the TV, not proven. If false, the applied gain is removed from the measured loudness.
+     */
+    static final boolean MEASURES_BEFORE_GAIN = true;
+    private static final long METER_TICK_MS = 100;
+    private static final long METER_STALE_MS = 1_000;  // older reading: hold the adjustment
+    private static final long METER_DEAD_MS = 10_000;  // no snapshot this long: close, fall back, retry on watchdog
+
     static volatile LevelerService instance;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -47,6 +63,61 @@ public class LevelerService extends Service {
     private int watchdogFailures; // consecutive re-attaches that still left us without control
     private boolean devicesPrimed; // first callback just lists existing devices
 
+    // Meter: the Visualizer and its callbacks live on meterThread; the adjustment is owned by the main thread.
+    private final LoudnessMeter meter = new LoudnessMeter();
+    private HandlerThread meterThread;      // one per service, serializes every Visualizer call
+    private Handler meterHandler;
+    private Visualizer visualizer;          // meter thread only
+    private boolean meterWanted;            // main thread: open requested or running
+    private int meterGen;                   // main thread: bumped on stop, so a late open result is ignored
+    private volatile boolean meterOn;       // Visualizer capturing
+    private volatile long lastSnapshotMs;
+    private volatile double loudness = Double.NaN;
+    private volatile float adjustment;
+    private volatile String meterStatus = "Sound level meter off";
+    private float pushedDb;                 // main thread: adjustment last sent to the engine
+    private long lastTickMs;
+    private int ticks;
+
+    private final Visualizer.OnDataCaptureListener capture = new Visualizer.OnDataCaptureListener() {
+        @Override
+        public void onWaveFormDataCapture(Visualizer v, byte[] waveform, int samplingRate) {
+            meter.addSnapshot(waveform);
+            lastSnapshotMs = SystemClock.elapsedRealtime();
+        }
+
+        @Override
+        public void onFftDataCapture(Visualizer v, byte[] fft, int samplingRate) {
+        }
+    };
+
+    private final Runnable meterTick = new Runnable() {
+        @Override
+        public void run() {
+            long now = SystemClock.elapsedRealtime();
+            if (!meterOn) return;
+            if (now - lastSnapshotMs > METER_DEAD_MS) {
+                stopMeter("No sound level data for 10 s, using fixed makeup");
+                return;
+            }
+            float dt = Math.min(0.25f, (now - lastTickMs) / 1000f); // bounded step: stable even if the meter reads after the gain
+            lastTickMs = now;
+            double measured = now - lastSnapshotMs > METER_STALE_MS ? Double.NaN : meter.loudnessLufs();
+            loudness = measured;
+            double source = LoudnessMeter.sourceLoudness(measured, engine.appliedInputGain(), MEASURES_BEFORE_GAIN);
+            adjustment = LoudnessMeter.nextAdjustment(adjustment, source, params.agcRange, dt);
+            if (Math.abs(adjustment - pushedDb) >= 0.1f) { // skip effect writes for tiny moves
+                pushAutoLevel(true);
+            }
+            if (++ticks % 10 == 0) {
+                Log.i(DspEngine.TAG, String.format(Locale.US,
+                        "meter: loudness=%.1f LUFS adjustment=%+.1f dB range=%.0f dB input_gain=%+.1f dB",
+                        measured, adjustment, params.agcRange, engine.appliedInputGain()));
+            }
+            handler.postDelayed(this, METER_TICK_MS);
+        }
+    };
+
     private final Runnable watchdog = new Runnable() {
         @Override
         public void run() {
@@ -54,6 +125,7 @@ public class LevelerService extends Service {
                 Log.w(DspEngine.TAG, "watchdog: effect missing or lost control, re-attaching");
                 engine.start(params);
             }
+            syncMeter();
             watchdogFailures = engine.isAttached() && engine.hasControl() ? 0 : watchdogFailures + 1;
             handler.postDelayed(this, nextWatchdogDelay(watchdogFailures));
         }
@@ -117,6 +189,7 @@ public class LevelerService extends Service {
         }
 
         engine.start(params);
+        syncMeter();
         audio.registerAudioDeviceCallback(deviceCallback, handler);
         handler.postDelayed(watchdog, WATCHDOG_MS);
     }
@@ -128,8 +201,12 @@ public class LevelerService extends Service {
             for (String key : intent.getExtras().keySet()) extras.put(key, intent.getExtras().get(key));
             params.applyExtras(extras);
             params.save(this);
+            // A smaller profile range takes effect at once, before the next meter tick.
+            adjustment = LoudnessMeter.nextAdjustment(adjustment, Double.NaN, params.agcRange, 0f);
+            pushAutoLevel(meterOn);
             if (intent.getBooleanExtra(EXTRA_RESTART, false)) engine.start(params);
             else engine.apply(params);
+            syncMeter();
         }
         Log.i(DspEngine.TAG, "status: " + engine.status() + " | " + params);
         return START_STICKY;
@@ -157,8 +234,117 @@ public class LevelerService extends Service {
         return engine.status() + (engine.hasControl() || !engine.isAttached() ? "" : " (lost control)");
     }
 
+    float adjustmentDb() {
+        return adjustment;
+    }
+
+    double loudnessLufs() {
+        return loudness;
+    }
+
+    String meterStatus() {
+        return meterStatus;
+    }
+
+    /** Runs the meter only while the leveler is enabled and RECORD_AUDIO is granted; otherwise falls back. */
+    private void syncMeter() {
+        if (!params.enabled) {
+            if (meterWanted) stopMeter("Leveler off");
+            return;
+        }
+        if (meterWanted) return; // running or opening
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            meterStatus = "No permission to measure loudness (RECORD_AUDIO), using fixed makeup";
+            return;
+        }
+        if (meterThread == null) {
+            meterThread = new HandlerThread("TVLevelerMeter");
+            meterThread.start();
+            meterHandler = new Handler(meterThread.getLooper());
+        }
+        meterWanted = true;
+        int gen = meterGen;
+        meterHandler.post(() -> openVisualizer(gen));
+    }
+
+    /** Meter thread. The listener fires on the Looper of the thread that sets it, so everything Visualizer is here. */
+    private void openVisualizer(int gen) {
+        try {
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                throw new SecurityException("RECORD_AUDIO not granted");
+            }
+            meter.reset();
+            visualizer = new Visualizer(0);
+            check(visualizer.setCaptureSize(Visualizer.getCaptureSizeRange()[1]), "setCaptureSize");
+            check(visualizer.setScalingMode(Visualizer.SCALING_MODE_AS_PLAYED), "setScalingMode");
+            check(visualizer.setDataCaptureListener(capture, Visualizer.getMaxCaptureRate(), true, false),
+                    "setDataCaptureListener");
+            check(visualizer.setEnabled(true), "setEnabled");
+            lastSnapshotMs = SystemClock.elapsedRealtime();
+            handler.post(() -> {
+                if (gen != meterGen) return; // stopped meanwhile; that stop already queued the close
+                meterOn = true;
+                meterStatus = "Measuring loudness (approximate)";
+                lastTickMs = SystemClock.elapsedRealtime();
+                pushAutoLevel(true);
+                handler.removeCallbacks(meterTick);
+                handler.postDelayed(meterTick, METER_TICK_MS);
+            });
+        } catch (Throwable t) {
+            Log.e(DspEngine.TAG, "sound level meter failed", t);
+            closeVisualizer();
+            String why = "Sound level meter failed (" + t.getClass().getSimpleName() + "), using fixed makeup";
+            handler.post(() -> {
+                if (gen == meterGen) stopMeter(why);
+            });
+        }
+    }
+
+    /** Main thread: the only path from the adjustment to the engine. */
+    private void pushAutoLevel(boolean on) {
+        pushedDb = adjustment;
+        engine.setAutoLevel(adjustment, on);
+    }
+
+    private static void check(int result, String call) {
+        if (result != Visualizer.SUCCESS) throw new IllegalStateException(call + " returned " + result);
+    }
+
+    /** Meter thread. */
+    private void closeVisualizer() {
+        Visualizer v = visualizer;
+        visualizer = null;
+        if (v == null) return;
+        try {
+            v.setEnabled(false);
+        } catch (Throwable ignored) {
+        }
+        try {
+            v.release();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** Main thread: fallback (adjustment 0, stored makeup) and release; the watchdog may start it again. */
+    private void stopMeter(String why) {
+        handler.removeCallbacks(meterTick);
+        meterOn = false;
+        adjustment = 0f;
+        loudness = Double.NaN;
+        meterStatus = why;
+        pushAutoLevel(false);
+        meterGen++;
+        if (meterWanted) meterHandler.post(this::closeVisualizer);
+        meterWanted = false;
+        Log.i(DspEngine.TAG, "meter stopped: " + why);
+    }
+
     @Override
     public void onDestroy() {
+        if (meterThread != null) {
+            stopMeter("Service stopped");
+            meterThread.quitSafely(); // runs the queued close first
+        }
         handler.removeCallbacksAndMessages(null);
         audio.unregisterAudioDeviceCallback(deviceCallback);
         engine.release();

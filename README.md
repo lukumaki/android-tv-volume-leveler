@@ -45,6 +45,30 @@ Fresh-install default: Auto. Numbers are starting values, to be tuned by ear. Li
 
 Voice and Bass use a 4-band pre-EQ with top edges 160, 2000, 4000 and 20000 Hz: Bass changes only below 160 Hz, Voice only 2 to 4 kHz.
 
+## Auto-level (loudness meter)
+
+The service measures how loud the output mix is and turns the effect's input gain up or down to hold about -20 LUFS, within the profile's range (6, 12, 20 or 12 dB). It reads Android's `Visualizer` on the global mix (session 0) at the maximum rate (about 20 snapshots of 1024 samples per second), K-weights each snapshot (ITU-R BS.1770 filters for 48 kHz) and averages the last 8 snapshots (about 400 ms) every 100 ms. Gain goes down with a 0.3 s time constant and up with 2 s. Below -50 LUFS (silence, pauses) the gain stays where it is, so noise is not raised. While the meter runs, the compressor's makeup is 0; without it (no permission, a meter error, or no meter data for 10 s) the gain adjustment is 0 and the makeup is the stored value (the profile's range), the old static behaviour. The service retries the meter every watchdog tick (15 s).
+
+It needs the `RECORD_AUDIO` permission. The meter only computes a level number; no audio is stored or sent, and the app still has no INTERNET permission. Grant it over adb (Task 3 adds an in-app request):
+
+```
+adb shell pm grant org.lukumaki.tvleveler android.permission.RECORD_AUDIO
+adb shell pm revoke org.lukumaki.tvleveler android.permission.RECORD_AUDIO   # revert
+```
+
+The service logs one line per second under the tag `TVLeveler`: loudness, adjustment, range and applied input gain (`adb logcat -s TVLeveler`).
+
+What it does not do:
+
+- The reading is approximate: 8-bit samples, short snapshots with gaps, a sample rate assumed to be 48 kHz. It is "about" LUFS, not a calibrated meter.
+- Built-in tuner audio never reaches the mixer, so it is not measured or leveled.
+- Apps that opt out of audio capture may read as silence. The meter then holds the last adjustment (it does not fall back to the fixed makeup).
+- The meter is assumed to read the mix before this effect's input gain (`MEASURES_BEFORE_GAIN = true` in `LevelerService`). This is indicated on the TV, not proven. If a check shows the meter reads after the gain, set the constant to false: the service then subtracts the applied gain from the reading.
+
+Verified on the test TV (with a throwaway test app, not this app): `new Visualizer(0)` opens with only `RECORD_AUDIO` granted; capture size range 128..1024, maximum capture rate 20 Hz; the waveform is unsigned 8-bit (128 = silence, exactly 128 for digital silence); it followed YouTube over HDMI ARC at about -14 dB RMS with peaks about -6 dB.
+
+Not tested on the TV: the auto-level loop itself (meter, gain changes, fallback, logging), whether the as-played scaling mode the app now sets changes those levels, and how the reading compares with a real LUFS meter.
+
 ## Screen and controls
 
 One screen with six cards: Status, Output, Profile, Voice, Bass, Board check.
@@ -92,6 +116,8 @@ Extras: `preset` (int 0..3, order as in the table), `enabled` (bool), and floats
 | `lim_thr` | -20 | 0 |
 | `input_gain` | -30 | 10 |
 
+`input_gain` is an offset: the effect gets `input_gain` plus the auto-level adjustment, clamped to -30..+25 dB.
+
 The app's own profile change sends only `preset` plus Voice/Bass/on-off values. Add `--ez restart true` to rebuild the effect.
 
 Pass float keys with `--ef`. `--ei` also works for whole numbers; an extra of any other type (for example `--es`) is ignored, so it cannot zero a value. Sending `preset` re-applies the whole profile (including attack, release, Voice, Bass and bass threshold offset) before the float extras in the same command. The app's own Voice, Bass and on/off changes do not re-send `preset`, so adb-tuned values survive them.
@@ -110,6 +136,7 @@ Reverts:
 - Existing installs keep their stored values after an update.
 - The foreground notification says "TV Leveler running" even when leveling is switched off (the service stays up so the effect can be switched back on).
 - Profile numbers are untuned.
+- Auto-level needs `RECORD_AUDIO`; without it the app uses the fixed makeup. The loop is untested on the TV.
 
 ## Credits and license
 
