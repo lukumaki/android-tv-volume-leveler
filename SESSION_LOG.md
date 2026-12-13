@@ -1,5 +1,12 @@
 # Session Log
 
+## 2026-12-13: leveling fix confirmed by ear on the TV
+- **Objective:** constant level at the ear without flattening a song's own dynamics.
+- **Actions:** installed the leveling build (91a9d67..6535a86), replayed the speech-then-music clip on YouTube over HDMI ARC.
+- **Results:** maintainer: almost excellent, music did not start louder or lower, "almost a straight line". Profile Auto, lift 1/2, Bass 0, Voice 0, compressor -10 dB 2:1. One clip, one app.
+- **Open issues:** Light/Night/Dialogue not heard; Bass -3 tone choice not re-applied; five-tile screen focus not checked; minors from review (gate threshold test, no timer reset on profile change, no lift deadband, README wording); README still lists the new loop as untested; nothing pushed.
+- **Next step:** more material (films, ads, other apps), then decide the push.
+
 ## 2026-12-13: Leveling fix (full cut, partial and patient lift, peak catcher)
 
 - **Date:** 2026-12-13
