@@ -49,6 +49,7 @@ public class MainActivity extends Activity {
     private final TextView[] tickLabels = new TextView[5];
     private final TextView[] tones = new TextView[2]; // Voice, Bass
     private int adjusting = -1; // tone control in adjust mode, -1 none
+    private AlertDialog infoDialog;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -347,7 +348,7 @@ public class MainActivity extends Activity {
 
     private void showInfo() {
         LevelerService svc = LevelerService.instance;
-        new AlertDialog.Builder(this)
+        infoDialog = new AlertDialog.Builder(this)
                 .setTitle(R.string.info)
                 .setMessage(Tiles.infoText(this, svc != null && svc.attached(), svc != null && svc.hasControl()))
                 .setPositiveButton(R.string.close, null)
@@ -373,6 +374,12 @@ public class MainActivity extends Activity {
         if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
             startForegroundService(new Intent(this, LevelerService.class).setAction(LevelerService.ACTION_SYNC_METER));
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (infoDialog != null) infoDialog.dismiss(); // no leaked window when the activity goes
+        super.onDestroy();
     }
 
     @Override
@@ -465,7 +472,7 @@ public class MainActivity extends Activity {
         v.setBackground(f ? Tiles.focusRing(this, bg, ringRadiusDp) : bg);
         v.setPadding(l, t, r, b); // the ring's layer inset would otherwise become the view's padding
         float s = f ? 1.05f : 1f;
-        if (v.getScaleX() != s) v.animate().scaleX(s).scaleY(s).setDuration(120).start();
+        v.animate().scaleX(s).scaleY(s).setDuration(120).start();
     }
 
     private int dp(int v) {

@@ -7,9 +7,9 @@
     <color name="card">#FF1C222A</color>
     <color name="card_edge">#FF323A45</color>
 
-    <!-- Active profile card: teal edge, teal glow at the top, teal shadow. -->
+    <!-- Active profile card: teal edge, teal glow at the top (opaque, so the outline casts the teal shadow). -->
     <color name="teal">#FF2DD4BF</color>
-    <color name="teal_glow">#552DD4BF</color>
+    <color name="teal_glow">#FF225D5C</color>
 
     <!-- Focus ring (white) and tone adjust mode (light blue edge, blue fill). -->
     <color name="focus">#FFFFFFFF</color>
