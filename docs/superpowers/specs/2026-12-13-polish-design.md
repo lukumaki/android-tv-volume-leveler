@@ -1,6 +1,6 @@
 # TV Leveler polish: design (2026-12-13)
 
-**Status:** requested by the maintainer with a template image (a browser-extension popup: stacked wide rows, a segmented control, a toggle, a meter strip). Rulings the controller made where the request was silent are marked **Ruling**.
+**Status:** requested by the maintainer with a template image (a browser-extension popup: stacked wide rows, a segmented control, a toggle, a meter strip). Rulings the controller made where the request was silent are marked **Ruling**. Tasks 1 to 3 (profiles, meter, five-tile screen) are built; the screen is not yet tested on the TV.
 
 ## Intent
 The same app, tidier to use with a remote, and a leveler that follows loudness (like the Steady Volume browser extension) instead of fixed numbers only. Still no INTERNET permission, no analytics.

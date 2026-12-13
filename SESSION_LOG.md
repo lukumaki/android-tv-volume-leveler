@@ -1,5 +1,14 @@
 # Session Log
 
+## 2026-12-13: Five-tile centered screen
+
+- **Date:** 2026-12-13
+- **Objective:** Polish plan Task 3: replace the six-card grid with five centered tiles and a status strip.
+- **Actions Taken:** Pure `ScreenMath` (bar position, whole dB, cursor step) with tests written first; `Tiles` helper (pill rows, ON/OFF switch, Output/Board fill); `Card` gained a header end slot and body slot; tiles are the focus units with an inner chip/Voice-Bass cursor; each control sends only its own extra; mic permission asked once per process, grant sends the new `SYNC_METER` service action. README screen section, spec status line. Local commits, not pushed.
+- **Results:** Unit tests, lint (0 errors, same 6 old warnings) and assembleDebug pass. Not run on the TV.
+- **Open Issues:** Layout and focus walk unchecked on the TV (1080p/4K, text wrap, switch size); `MainActivity` is about 280 lines; screenshot pending.
+- **Next Step:** Controller installs and walks the focus list in the Task 3 report by remote; new screenshot.
+
 ## 2026-12-13: Loudness meter and auto-level
 
 - **Date:** 2026-12-13

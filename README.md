@@ -17,7 +17,7 @@ Verified on the test TV (Tesla Q55E655GUS, Google TV on Android 14, MediaTek, HD
 - The effect attaches to audio session 0 (1 effect, enabled, seen in `dumpsys media.audio_flinger`).
 - It runs as a foreground service (`specialUse`).
 - Streaming apps are leveled: Nova TV confirmed by ear with TV Leveler; YouTube confirmed earlier with the upstream dialogue-mode build (same session-0 path).
-- The screen (cursor, six cards, Output card) was confirmed on the TV.
+- The earlier six-card screen (cursor, cards, Output card) was confirmed on the TV. The current five-tile screen is not yet tested on the TV.
 
 Not tested:
 
@@ -72,12 +72,19 @@ Not tested on the TV: the auto-level loop itself (meter, gain changes, fallback,
 
 ## Screen and controls
 
-One screen with six cards: Status, Output, Profile, Voice, Bass, Board check.
+One screen: five tiles stacked in a centered column (about 64% of the screen width, 12 dp apart; the column scrolls when the screen is too short), then a status strip. The focused tile has a white edge and grows slightly; the others are dimmed.
 
-- Select on Status switches the leveler on or off.
-- Select on Profile, Voice or Bass enters adjust mode. Left/Right change the value. Back or Select leaves.
-- Voice: 0 to +10 dB. Bass: -12 to +6 dB. 1 dB steps, default 0. These are optional tone trims; the app is a level-evening leveler, not a dialogue enhancer.
-- Board check warns if another app holding the effect is installed (`local.dialoguemode`, `org.steadyvolume.tv`).
+1. **TV Leveler:** the ON/OFF switch (green and "ON" when on, grey and "OFF" when off). Select switches leveling on or off. A line under the title says whether the effect is attached and has control; when it is on but not working it says why. The screen opens with this tile focused.
+2. **Output:** the output the TV reports (for example HDMI ARC) and what is covered. Information only: the cursor skips it.
+3. **Profile:** four chips, Light, Auto, Night, Dialogue. Left/Right move the cursor between chips, Select applies that profile. The applied profile's chip is filled and bold; the line under the chips says what it is for.
+4. **Tone:** Voice and Bass side by side. Left/Right choose one, Select enters adjust mode (accent edge, arrows); Left/Right then change the value, Select or Back leaves. Voice: 0 to +10 dB. Bass: -12 to +6 dB. 1 dB steps, default 0. These are optional tone trims; the app is a level-evening leveler, not a dialogue enhancer.
+5. **Board check:** the check lines with text markers (OK, Check, Unknown). It warns if another app holding the effect is installed (`local.dialoguemode`, `org.steadyvolume.tv`). Read-only.
+
+Up/Down move between tiles. Back leaves adjust mode first, otherwise closes the app. Each control sends only its own value to the service (`enabled`, `preset`, `lift` or `bass_cut`).
+
+Status strip: while the meter runs, "Processing. Loudness about -37 LUFS, adjustment +12 dB" (whole numbers) and a bar for the adjustment within the profile's range (half full = no adjustment). Otherwise it says why the meter is off, for example "Level meter off: allow the microphone permission".
+
+On first start the app asks once for the microphone permission (`RECORD_AUDIO`, for the loudness meter). If it is granted, the meter starts at once; if it is denied, the app does not ask again until it is started anew, and the adb grant above still works.
 
 Remote: the test remote is a Bluetooth "Smart BLE Remote". Its AUDIO button arrives as consumer-control scan code 0x000c00a3 (KEY_UNKNOWN). The vendor key layout is unreadable without root. Reassigning a button needs a mapper app; this is pending.
 
@@ -132,7 +139,7 @@ Reverts:
 ## Known limits
 
 - Session-0 effects are deprecated in Android. A firmware update may break them.
-- Another app holding the effect conflicts with this one. After 2 failed re-attaches in a row the watchdog waits 60 s instead of 15 s between tries and the Status card says "Another app holds the audio effect"; it returns to 15 s once the effect has control again.
+- Another app holding the effect conflicts with this one. After 2 failed re-attaches in a row the watchdog waits 60 s instead of 15 s between tries and the title tile says "Another app holds the audio effect"; it returns to 15 s once the effect has control again.
 - On Android 13+ the foreground notification may stay hidden: POST_NOTIFICATIONS is declared but not requested at runtime. The service still runs.
 - Existing installs keep their stored values after an update.
 - The foreground notification says "TV Leveler running" even when leveling is switched off (the service stays up so the effect can be switched back on).
