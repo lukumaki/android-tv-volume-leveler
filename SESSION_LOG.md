@@ -1,5 +1,9 @@
 # Session Log
 
+## 2026-12-13: version 1.0, repository made public
+- **Actions:** cards screen installed and seen on the TV; versionName 1.0; README updated with screenshot; history scanned for identifiers; pushed; visibility set to public at the maintainer's request.
+- **Open:** Light/Dialogue unheard, reboot start, other devices, remote mapping, review minors.
+
 ## 2026-12-13: Cards screen
 
 - **Date:** 2026-12-13

@@ -1,6 +1,8 @@
 # TV Leveler
 
-Status: working on the maintainer's TV (one device tested so far).
+Version 1.0. Working on the maintainer's TV (one device tested so far).
+
+![TV Leveler main screen on a 1080p TV](docs/screenshots/tv-leveler-cards.png)
 
 TV Leveler is a volume leveler ("night mode") for Android TV. It evens out quiet dialogue and loud scenes for apps that play through Android's normal audio mixer. It attaches Android's `DynamicsProcessing` effect to the global output mix (audio session 0). No root, no network permission, no analytics.
 
@@ -16,11 +18,15 @@ Verified on the test TV (Tesla Q55E655GUS, Google TV on Android 14, MediaTek, HD
 
 - The effect attaches to audio session 0 (1 effect, enabled, seen in `dumpsys media.audio_flinger`).
 - It runs as a foreground service (`specialUse`).
-- Streaming apps are leveled: Nova TV confirmed by ear with TV Leveler; YouTube confirmed earlier with the upstream dialogue-mode build (same session-0 path).
-- The earlier six-card screen (cursor, cards, Output card) was confirmed on the TV. The later five-tile screen and the current cards screen are not yet seen on a TV.
+- Streaming apps are leveled: YouTube and Nova TV (live stream with commercials) heard by ear with this app.
+- Auto profile, confirmed by ear on a speech-then-music clip: no noticeable jump or drop when the music starts.
+- Night profile: seen in the service log over a commercial break (the loud start was pulled down within about a second).
+- The cards screen at 1080p: no cut-off text, focus ring and active-card glow visible.
 
 Not tested:
 
+- The Light and Dialogue profiles with the current leveling rules.
+- A full remote walk of every control, the Info dialog, 4K and large font sizes.
 - Operator apps such as Magenta TV and Vodafone TV (not installed on the test TV). Some may play tunneled and bypass the effect.
 - Other devices (a Xiaomi TV box and a Nova TV box are not yet tested).
 - The TV's own speakers with this effect.
@@ -34,7 +40,7 @@ Not tested:
 
 ## Profiles
 
-Fresh-install default: Auto. Numbers are starting values, to be tuned by ear. Limiter: -2 dBFS. The compressor is only a peak catcher; the loudness meter does the leveling. Three identical compressor bands (crossovers 250 Hz and 4 kHz), attack 40 ms, release 400 ms, knee 12 dB for all four. Makeup is used only when the meter is not running, and is kept below the range so this fallback does not push into the limiter. Lift fraction is the share of the gap to the target that auto-level lifts (cuts are always full). When an update changes the profile table (stored-settings version, now 3), stored values are replaced by the new profile values once, keeping the stored profile index clamped to the four. These values are not yet tested on the TV.
+Fresh-install default: Auto. Numbers are starting values, to be tuned by ear. Limiter: -2 dBFS. The compressor is only a peak catcher; the loudness meter does the leveling. Three identical compressor bands (crossovers 250 Hz and 4 kHz), attack 40 ms, release 400 ms, knee 12 dB for all four. Makeup is used only when the meter is not running, and is kept below the range so this fallback does not push into the limiter. Lift fraction is the share of the gap to the target that auto-level lifts (cuts are always full). When an update changes the profile table (stored-settings version, now 3), stored values are replaced by the new profile values once, keeping the stored profile index clamped to the four. Auto is confirmed by ear and Night checked in the log; Light and Dialogue are not yet heard.
 
 | Profile | For | Range dB | Threshold dB | Ratio | Makeup dB | Lift fraction | Voice | Bass |
 |---|---|---|---|---|---|---|---|---|
@@ -53,7 +59,7 @@ The service measures how loud the output mix is and turns the effect's input gai
 - Lift: otherwise the gain aims at the lift fraction (0.5 or 0.75 by profile) of the gap between the target and the gated reading, never below 0. Raising starts only after that aim has stayed above the current gain for 3 s in a row, then moves with a 4 s time constant. A quiet part of a song is lifted only partly and late, so the song keeps its own dynamics.
 - Silence: below -50 LUFS (silence, pauses) the gain stays where it is, so noise is not raised. After 5 s of continuous silence it drifts toward 0 dB with a 4 s time constant, so a loud start after a long silence does not get an old lift. Any reading at -50 LUFS or above restarts the 5 s count.
 
-While the meter runs, the compressor's makeup is 0; without it (no permission, a meter error, or no meter data for 10 s) the gain adjustment is 0 and the makeup is the stored value (see the profile table), the static fallback. The cut, partial and patient lift and silence drift are not yet tested on the TV. The service retries the meter every watchdog tick (15 s).
+While the meter runs, the compressor's makeup is 0; without it (no permission, a meter error, or no meter data for 10 s) the gain adjustment is 0 and the makeup is the stored value (see the profile table), the static fallback. The service retries the meter every watchdog tick (15 s).
 
 It needs the `RECORD_AUDIO` permission. The meter only computes a level number; no audio is stored or sent, and the app still has no INTERNET permission. Grant it over adb:
 
@@ -76,11 +82,13 @@ Verified on the test TV (with a throwaway test app, not this app): `new Visualiz
 
 Verified on the TV with the previous auto-level loop (before the cut, lift and silence rules above): the meter follows YouTube over HDMI ARC; the adjustment reached +12 dB on quiet speech and about -3 dB on loud music; the reading did not rise with the applied gain (indicated, not proven).
 
-Not tested on the TV: the current cut, partial and patient lift and silence-drift rules and the new profile values, the fallback, whether the as-played scaling mode changes the levels, and how the reading compares with a real LUFS meter.
+Verified on the TV with the current rules (service log): the full cut, the partial lift, the gain holding through short pauses, and drifting back to 0 dB in long silence.
+
+Not tested on the TV: the fallback, whether the as-played scaling mode changes the levels, and how the reading compares with a real LUFS meter.
 
 ## Screen and controls
 
-One dark 16:9 screen, no scrolling, laid out in dp/sp for 960x540 dp (1080p and 4K) with about 48 dp side and 27 dp top and bottom margins. Not yet seen on a TV: the layout below is computed, not checked by eye.
+One dark 16:9 screen, no scrolling, laid out in dp/sp for 960x540 dp (1080p and 4K) with about 48 dp side and 27 dp top and bottom margins. Checked by eye at 1080p; 4K is computed only.
 
 1. **Header:** "TV Leveler", then a status badge with the output and the leveler state, for example "HDMI ARC · Leveling active" (green edge only then), "HDMI ARC · Off" (grey) or "HDMI ARC · Not working: ..." (amber, with the reason). Under it "Profile: Auto", plus the loudness reading while the meter runs. **Info** (top right) opens a dialog with the output lines (what is covered, built-in tuner not covered), the tone trim bands and the board check lines (OK, Check, Unknown; it warns if `local.dialoguemode` or `org.steadyvolume.tv` is installed). Back closes it.
 2. **Leveling strength:** five cards, Off, Light, Auto, Night, Dialogue, each with an icon, the name and what it is for. The active card has a teal edge, a teal glow and a check mark. Off sends only `enabled=false`; another profile sends `preset` and `enabled=true`; the active card sends nothing, so Voice/Bass and adb-tuned values stay. Choosing the stored profile while Off sends only `enabled=true`, for the same reason.
@@ -152,8 +160,9 @@ Reverts:
 - On Android 13+ the foreground notification may stay hidden: POST_NOTIFICATIONS is declared but not requested at runtime. The service still runs.
 - An update that changes the profile table (stored-settings version) replaces stored values with the new profile values once; adb-tuned values are lost then. Otherwise stored values survive an update.
 - The foreground notification says "TV Leveler running" even when leveling is switched off (the service stays up so the effect can be switched back on).
-- Profile numbers are untuned.
-- Auto-level needs `RECORD_AUDIO`; without it the app uses the fixed makeup. The current leveling rules are untested on the TV.
+- Profile numbers are starting values, tuned by ear on one TV and soundbar.
+- When something loud starts after quiet material, about the first second can play slightly above the target.
+- Auto-level needs `RECORD_AUDIO`; without it the app uses the fixed makeup.
 
 ## Credits and license
 
