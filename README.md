@@ -49,14 +49,14 @@ Voice and Bass use a 4-band pre-EQ with top edges 160, 2000, 4000 and 20000 Hz: 
 
 The service measures how loud the output mix is and turns the effect's input gain up or down to hold about -20 LUFS, within the profile's range (6, 12, 20 or 12 dB). It reads Android's `Visualizer` on the global mix (session 0) at the maximum rate (about 20 snapshots of 1024 samples per second), K-weights each snapshot (ITU-R BS.1770 filters for 48 kHz) and averages the last 8 snapshots (about 400 ms) every 100 ms. Gain goes down with a 0.3 s time constant and up with 2 s. Below -50 LUFS (silence, pauses) the gain stays where it is, so noise is not raised. While the meter runs, the compressor's makeup is 0; without it (no permission, a meter error, or no meter data for 10 s) the gain adjustment is 0 and the makeup is the stored value (the profile's range), the old static behaviour. The service retries the meter every watchdog tick (15 s).
 
-It needs the `RECORD_AUDIO` permission. The meter only computes a level number; no audio is stored or sent, and the app still has no INTERNET permission. Grant it over adb (Task 3 adds an in-app request):
+It needs the `RECORD_AUDIO` permission. The meter only computes a level number; no audio is stored or sent, and the app still has no INTERNET permission. Grant it over adb:
 
 ```
 adb shell pm grant org.lukumaki.tvleveler android.permission.RECORD_AUDIO
 adb shell pm revoke org.lukumaki.tvleveler android.permission.RECORD_AUDIO   # revert
 ```
 
-The service logs one line per second under the tag `TVLeveler`: loudness, adjustment, range and applied input gain (`adb logcat -s TVLeveler`).
+While the meter runs, the service logs one line per second under the tag `TVLeveler`: loudness, adjustment, range and applied input gain (`adb logcat -s TVLeveler`).
 
 What it does not do:
 
