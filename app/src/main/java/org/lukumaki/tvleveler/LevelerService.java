@@ -47,6 +47,11 @@ public class LevelerService extends Service {
         return failures >= BACKOFF_AFTER ? WATCHDOG_BACKOFF_MS : WATCHDOG_MS;
     }
 
+    /** Off means no effect on the global mix at all, so only an enabled leveler may (re)attach. */
+    static boolean shouldAttach(boolean enabled, boolean attached, boolean control) {
+        return enabled && !(attached && control);
+    }
+
     /**
      * Open-loop assumption: the Visualizer on session 0 reads the mix before this effect's input gain.
      * Indicated on the TV, not proven. If false, the applied gain is removed from the measured loudness.
@@ -131,12 +136,13 @@ public class LevelerService extends Service {
     private final Runnable watchdog = new Runnable() {
         @Override
         public void run() {
-            if (!engine.isAttached() || !engine.hasControl()) {
+            if (shouldAttach(params.enabled, engine.isAttached(), engine.hasControl())) {
                 Log.w(DspEngine.TAG, "watchdog: effect missing or lost control, re-attaching");
                 engine.start(params);
             }
             syncMeter();
-            watchdogFailures = engine.isAttached() && engine.hasControl() ? 0 : watchdogFailures + 1;
+            watchdogFailures = !shouldAttach(params.enabled, engine.isAttached(), engine.hasControl())
+                    ? 0 : watchdogFailures + 1;
             handler.postDelayed(this, nextWatchdogDelay(watchdogFailures));
         }
     };
@@ -158,7 +164,9 @@ public class LevelerService extends Service {
         }
     };
 
-    private final Runnable restart = () -> engine.start(params);
+    private final Runnable restart = () -> {
+        if (params.enabled) engine.start(params);
+    };
 
     static void send(Context c, Intent extras) {
         Intent i = new Intent(c, LevelerService.class);
@@ -198,7 +206,7 @@ public class LevelerService extends Service {
             throw e;
         }
 
-        engine.start(params);
+        if (params.enabled) engine.start(params);
         syncMeter();
         audio.registerAudioDeviceCallback(deviceCallback, handler);
         handler.postDelayed(watchdog, WATCHDOG_MS);
@@ -218,8 +226,14 @@ public class LevelerService extends Service {
             // A smaller profile range takes effect at once, before the next meter tick.
             adjustment = level.next(adjustment, Double.NaN, Double.NaN, params.liftFraction, params.agcRange, 0f);
             pushAutoLevel(meterOn);
-            if (intent.getBooleanExtra(EXTRA_RESTART, false)) engine.start(params);
-            else engine.apply(params);
+            if (!params.enabled) {
+                engine.release();
+                watchdogFailures = 0;
+            } else if (intent.getBooleanExtra(EXTRA_RESTART, false) || !engine.isAttached()) {
+                engine.start(params);
+            } else {
+                engine.apply(params);
+            }
             syncMeter();
         }
         Log.i(DspEngine.TAG, "status: " + engine.status() + " | " + params);
