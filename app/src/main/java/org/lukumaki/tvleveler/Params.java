@@ -10,8 +10,8 @@ final class Params {
     static final String[] PRESET_NAMES = {"Light", "Auto", "Night", "Dialogue"};
     // Same order as PRESET_NAMES: the undertitle shown under each profile.
     static final String[] PRESET_FOR = {
-            "Music and clips",
-            "Films, YouTube",
+            "Music, YouTube",
+            "TV, Films, Series",
             "Quiet night viewing",
             "Speech first"};
     // Pre-EQ band top edges (Hz); gains come from eqGains. Bass only below 160 Hz, Voice only 2 to 4 kHz.
@@ -72,11 +72,6 @@ final class Params {
     /** Pre-EQ gains per EQ_CUTOFFS band: Bass below 160 Hz, Voice 2 to 4 kHz, nothing elsewhere. */
     static float[] eqGains(Params p) {
         return new float[] {p.bassCut, 0f, p.lift, 0f};
-    }
-
-    /** One 1 dB step: snap to whole dB (Math.round, halves round up), add dir, clamp. No wrap. */
-    static float stepDb(float v, int dir, float min, float max) {
-        return Math.max(min, Math.min(max, Math.round(v) + dir));
     }
 
     /** Per MBC band (0 bass, 1 mid, 2 high): {attack, release, ratio, threshold, makeup}. Bands are identical unless the bass threshold offset is set (adb tuning). */

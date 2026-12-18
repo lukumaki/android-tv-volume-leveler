@@ -1,0 +1,39 @@
+name: Bug
+description: The app or the effect did something wrong
+labels: [bug]
+body:
+  - type: input
+    id: tv
+    attributes:
+      label: TV or box model, and Android version
+      placeholder: Tesla Q55E655GUS, Google TV on Android 14
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: TV Leveler version
+      placeholder: "1.1 (release APK or debug build)"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Profile Auto, play YouTube
+        2. ...
+  - type: textarea
+    id: logs
+    attributes:
+      label: Output of these two commands (remove IP addresses and serial numbers first)
+      placeholder: |
+        adb shell dumpsys media.audio_flinger | grep -A6 "effects for session 0"
+        adb logcat -d -s TVLeveler
+      render: shell

@@ -1,5 +1,17 @@
 # Session Log
 
+## 2026-12-18: labels and repo structure
+- **Actions Taken:** profile labels: Light "Music, YouTube", Auto "TV, Films, Series" (`Params.PRESET_FOR`, README, docs). README is now a landing page in the order of Gathin23/cleanyourtv (Start here, How it works, Quick start, What you get, Supported devices, Questions, Restoring, Contributing); detail moved to `docs/profiles.md`, `tested.md`, `controls.md`, `tuning.md`. Added `CONTRIBUTING.md`, `SECURITY.md`, issue forms (bug, device report), PR template, `.github/workflows/ci.yml`. Screenshot recaptured with the new labels; new build installed on the TV (settings kept).
+- **Results:** 67 unit tests pass; relative links checked. CI workflow not run (only parsed as YAML).
+- **Open Issues:** the audit's old specs under `docs/superpowers/` still show the old labels (history). Not committed. Skipped from the reference: translations, banner, FUNDING, maintainer bot, press pages.
+- **Next Step:** commit and push when asked; enable private vulnerability reporting in the repo settings (SECURITY.md relies on it).
+
+## 2026-12-18: audit fixes 2 and 1
+- **Actions Taken:** added `docs/release.md` (release build, stale-APK check, signing, hash check) and linked it from the README. Deleted code nothing called: `ScreenMath.wholeDb`, `ScreenMath.isReading`, `Params.stepDb`, `RouteInfo.tunerNotCovered` and its `socMaker` argument, plus their tests.
+- **Results:** 66 unit tests pass (was 72: six tests existed only for the deleted code), debug build OK. No behavior change. Lint not re-run. Not committed; not installed on the TV; the published 1.1 APK still contains the dead code.
+- **Later:** audit 3: `DspEngine.gateNeedsResend` extracted and tested (67 tests pass). Audit 4: notification title is now "TV Leveler". Audit 5 withdrawn: a second launch while the panel is open does restart the 8 s timer (tested on the TV). Audit 6: new screenshot `docs/screenshots/tv-leveler-overlay.png` captured from the TV; README points to it; old `tv-leveler-cards.png` removed. New debug build installed on the TV 19:31 (settings kept, Auto, effect attached). Compressor resend not yet heard by ear.
+- **Next Step:** commit when asked. Stale untracked `docs/screenshots/tv-leveler-main.png` left in place.
+
 ## 2026-12-18: 1.1 release
 - **Actions Taken:** release build with lint (needed network once for lint-gradle), aligned and signed with the 1.0 key (same cert SHA-256 25563e54...), version 1.1 / code 3 and permissions checked, no INTERNET. Tag v1.1 and GitHub release `tv-leveler-1.1.apk`; README download updated.
 - **Open Issues:** the TV runs the debug-signed 1.1 build, so installing the release APK there needs an uninstall first (settings lost, default Auto). Release APK not run on a device.

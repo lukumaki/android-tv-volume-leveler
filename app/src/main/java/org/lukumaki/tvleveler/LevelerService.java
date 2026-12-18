@@ -184,7 +184,7 @@ public class LevelerService extends Service {
         nm.createNotificationChannel(new NotificationChannel(
                 CHANNEL, "TV Leveler", NotificationManager.IMPORTANCE_LOW));
         Notification n = new Notification.Builder(this, CHANNEL)
-                .setContentTitle("TV Leveler running")
+                .setContentTitle("TV Leveler")
                 .setSmallIcon(R.drawable.icon)
                 .setOngoing(true)
                 .build();

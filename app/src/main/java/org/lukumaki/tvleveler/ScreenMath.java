@@ -12,16 +12,6 @@ final class ScreenMath {
         return Math.round(100f * Math.max(0f, Math.min(1f, f)));
     }
 
-    /** Whole dB for display; rounds to int first so -0.4 shows as 0, not -0. */
-    static int wholeDb(double v) {
-        return (int) Math.round(v);
-    }
-
-    /** Silence gives NaN or -infinity: no reading to show. */
-    static boolean isReading(double lufs) {
-        return !Double.isNaN(lufs) && !Double.isInfinite(lufs);
-    }
-
     /** Gain bar fill as {from, to} in percent: from the 0 dB middle (50) towards the value. Bad input: empty. */
     static int[] barSpan(float adjDb, float rangeDb) {
         int p = barPercent(adjDb, rangeDb);

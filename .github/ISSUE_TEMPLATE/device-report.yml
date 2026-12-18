@@ -1,0 +1,29 @@
+name: Device report
+description: Tell us whether TV Leveler works or distorts on your TV or box
+labels: [device-report]
+body:
+  - type: input
+    id: device
+    attributes:
+      label: TV or box model, chip maker, Android version
+      placeholder: Tesla Q55E655GUS, MediaTek, Android 14
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - Works (effect attached and heard)
+        - Attaches but sound distorts
+        - Does not attach
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: checked
+    attributes:
+      label: What you checked, and what you did not
+      description: For example the effect listed for session 0, which app and profile, by ear or not, audio output (ARC, speakers, box HDMI).
+    validations:
+      required: true

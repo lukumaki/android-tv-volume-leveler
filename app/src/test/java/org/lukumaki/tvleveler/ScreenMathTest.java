@@ -2,8 +2,6 @@ package org.lukumaki.tvleveler;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -29,23 +27,6 @@ public class ScreenMathTest {
         assertEquals(50, ScreenMath.barPercent(5f, -6f));
         assertEquals(50, ScreenMath.barPercent(Float.NaN, 12f));
         assertEquals(50, ScreenMath.barPercent(3f, Float.NaN));
-    }
-
-    @Test
-    public void wholeDbRoundsWithoutMinusZero() {
-        assertEquals(0, ScreenMath.wholeDb(-0.4));
-        assertEquals("+0", String.format("%+d", ScreenMath.wholeDb(-0.4)));
-        assertEquals(-37, ScreenMath.wholeDb(-37.4));
-        assertEquals(-38, ScreenMath.wholeDb(-37.6));
-        assertEquals(12, ScreenMath.wholeDb(11.5));
-    }
-
-    @Test
-    public void onlyFiniteLoudnessIsAReading() {
-        assertTrue(ScreenMath.isReading(-37.0));
-        assertFalse(ScreenMath.isReading(Double.NaN));
-        assertFalse(ScreenMath.isReading(Double.NEGATIVE_INFINITY));
-        assertFalse(ScreenMath.isReading(Double.POSITIVE_INFINITY));
     }
 
     @Test

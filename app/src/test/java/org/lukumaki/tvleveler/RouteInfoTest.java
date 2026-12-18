@@ -1,15 +1,13 @@
 package org.lukumaki.tvleveler;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
 
 import android.media.AudioDeviceInfo;
 import org.junit.Test;
 
 public class RouteInfoTest {
     private static String route(int... types) {
-        return RouteInfo.from(types, null).routeName;
+        return RouteInfo.from(types).routeName;
     }
 
     @Test
@@ -30,18 +28,7 @@ public class RouteInfoTest {
     }
 
     @Test
-    public void tunerNotCoveredOnlyOnMediatek() {
-        int[] t = {AudioDeviceInfo.TYPE_BUILTIN_SPEAKER};
-        assertTrue(RouteInfo.from(t, "MediaTek").tunerNotCovered);
-        assertTrue(RouteInfo.from(t, "mediatek inc").tunerNotCovered);
-        assertFalse(RouteInfo.from(t, "Amlogic").tunerNotCovered);
-        assertFalse(RouteInfo.from(t, null).tunerNotCovered);
-    }
-
-    @Test
     public void nullArrayGivesNoOutput() {
-        RouteInfo r = RouteInfo.from(null, "MediaTek");
-        assertEquals("No output detected", r.routeName);
-        assertTrue(r.tunerNotCovered);
+        assertEquals("No output detected", RouteInfo.from(null).routeName);
     }
 }

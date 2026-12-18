@@ -5,33 +5,6 @@ import static org.junit.Assert.assertEquals;
 import org.junit.Test;
 
 public class ParamsTest {
-    // Rule under test: stepDb = clamp(Math.round(v) + dir); Math.round rounds halves up (-2.5 -> -2).
-    @Test
-    public void voiceStepSnapsToWholeDb() {
-        assertEquals(3f, Params.stepDb(1.5f, 1, 0f, 10f), 0f);   // round(1.5)=2, +1
-        assertEquals(1f, Params.stepDb(2.4f, -1, 0f, 10f), 0f);  // round(2.4)=2, -1
-        assertEquals(1f, Params.stepDb(0f, 1, 0f, 10f), 0f);
-    }
-
-    @Test
-    public void voiceStepClampsWithoutWrap() {
-        assertEquals(0f, Params.stepDb(0f, -1, 0f, 10f), 0f);
-        assertEquals(10f, Params.stepDb(10f, 1, 0f, 10f), 0f);
-        assertEquals(10f, Params.stepDb(9.6f, 1, 0f, 10f), 0f);  // round=10, 11 clamps to 10
-    }
-
-    @Test
-    public void bassStepSnapsAndClamps() {
-        assertEquals(-4f, Params.stepDb(-3f, -1, -12f, 6f), 0f);
-        assertEquals(-2f, Params.stepDb(-3f, 1, -12f, 6f), 0f);
-        assertEquals(-1f, Params.stepDb(-2.5f, 1, -12f, 6f), 0f); // round(-2.5)=-2, +1
-        assertEquals(-3f, Params.stepDb(-2.5f, -1, -12f, 6f), 0f); // round(-2.5)=-2, -1
-        assertEquals(0f, Params.stepDb(-1f, 1, -12f, 6f), 0f);    // lands on 0 = "off"
-        assertEquals(1f, Params.stepDb(0f, 1, -12f, 6f), 0f);     // above off is a boost
-        assertEquals(-12f, Params.stepDb(-12f, -1, -12f, 6f), 0f);
-        assertEquals(6f, Params.stepDb(6f, 1, -12f, 6f), 0f);
-    }
-
     @Test
     public void bandsIdenticalForEveryProfile() {
         Params p = new Params();

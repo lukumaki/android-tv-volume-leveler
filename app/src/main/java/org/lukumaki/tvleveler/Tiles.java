@@ -48,7 +48,7 @@ final class Tiles {
         AudioDeviceInfo[] devs = c.getSystemService(AudioManager.class).getDevices(AudioManager.GET_DEVICES_OUTPUTS);
         int[] types = new int[devs.length];
         for (int i = 0; i < devs.length; i++) types[i] = devs[i].getType();
-        return RouteInfo.from(types, soc());
+        return RouteInfo.from(types);
     }
 
     /** The first thing wrong with the setup (surround mode, system sounds, a second leveler), or empty. */

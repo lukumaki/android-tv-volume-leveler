@@ -43,6 +43,11 @@ final class DspEngine {
         return Math.max(-90f, GATE_DB + inputGainDb);
     }
 
+    /** The gate is re-sent only after the input gain has moved GATE_STEP_DB (either way) since the last send. */
+    static boolean gateNeedsResend(float gain, float gatedAtGain) {
+        return Math.abs(gain - gatedAtGain) >= GATE_STEP_DB;
+    }
+
     private float gatedAtGain;
     private DynamicsProcessing dp;
     private String status = "Not started";
@@ -64,7 +69,7 @@ final class DspEngine {
         try {
             float gain = totalInputGain(last.inputGain, adjustmentDb);
             dp.setInputGainAllChannelsTo(gain);
-            if (Math.abs(gain - gatedAtGain) >= GATE_STEP_DB) applyBands(last);
+            if (gateNeedsResend(gain, gatedAtGain)) applyBands(last);
         } catch (Throwable t) {
             Log.e(TAG, "input gain failed", t);
         }
