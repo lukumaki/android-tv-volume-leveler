@@ -1,6 +1,6 @@
 # TV Leveler
 
-Version 1.1 (overlay). Used daily on the maintainer's Tesla TV since 2026-12-13 with no reports of sudden loud sounds. The published download is still 1.0; 1.1 is built from source (see Build and install).
+Version 1.1 (overlay). Used daily on the maintainer's Tesla TV since 2026-12-13 with no reports of sudden loud sounds. The 1.1 APK is on the releases page, signed with the same key as 1.0, so it updates a 1.0 install in place.
 
 ![TV Leveler 1.0 main screen on a 1080p TV](docs/screenshots/tv-leveler-cards.png)
 
@@ -26,10 +26,10 @@ There is one APK and one package. It is built and tuned for the TV row. No separ
 
 ## Download
 
-Get `tv-leveler-1.0.apk` from the [latest release](https://github.com/lukumaki/android-tv-volume-leveler/releases/latest), then install it over adb:
+Get `tv-leveler-1.1.apk` from the [latest release](https://github.com/lukumaki/android-tv-volume-leveler/releases/latest), then install it over adb:
 
 ```
-adb install tv-leveler-1.0.apk
+adb install tv-leveler-1.1.apk
 adb shell pm grant org.lukumaki.tvleveler android.permission.RECORD_AUDIO
 adb shell am start -n org.lukumaki.tvleveler/.MainActivity
 ```

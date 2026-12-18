@@ -1,5 +1,10 @@
 # Session Log
 
+## 2026-12-18: 1.1 release
+- **Actions Taken:** release build with lint (needed network once for lint-gradle), aligned and signed with the 1.0 key (same cert SHA-256 25563e54...), version 1.1 / code 3 and permissions checked, no INTERNET. Tag v1.1 and GitHub release `tv-leveler-1.1.apk`; README download updated.
+- **Open Issues:** the TV runs the debug-signed 1.1 build, so installing the release APK there needs an uninstall first (settings lost, default Auto). Release APK not run on a device.
+- **Next Step:** none required.
+
 ## 2026-12-18: TV install check, README split TV vs TV box
 - **Objective:** find how long the app has run on the Tesla TV; make the repo match what the TV runs.
 - **Actions Taken:** read-only adb: installed 1.1 (code 3), first install 2026-12-13 05:05, last update 07:59 (the 12-13 entry above says 1.0; the TV has 1.1). README now has a Supported devices table (Tesla TV works, EON box does not, no separate TV-box build), an EON failure section, and the verified daily use and reboot facts.
