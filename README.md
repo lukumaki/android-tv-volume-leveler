@@ -3,18 +3,18 @@
 [![Release](https://img.shields.io/github/v/release/lukumaki/android-tv-volume-leveler?style=flat)](https://github.com/lukumaki/android-tv-volume-leveler/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat)](NOTICE)
 
-**A volume leveler ("night mode") for Android TV. No root, no network permission, no analytics.** It evens out quiet dialogue and loud scenes for apps that play through Android's normal audio mixer, so you stop reaching for the remote when an ad or a scene gets loud.
+**A volume leveler for Android/Google TV or TV Boxes. No root, no network permission, no analytics.** It evens out quiet dialogue and loud scenes so you stop reaching for the remote when an ad or a scene gets loud. It works only for apps that play through Android's normal audio mixer. Live TV and Netflix use internal hardware decoding, so volume leveling cannot be applied to them.
 
 ![TV Leveler 1.2 overlay on a 1080p TV](docs/screenshots/tv-leveler-overlay.png)
 
-Used daily on the maintainer's Tesla TV since 2026-12-13, no reports of sudden loud sounds. Version 1.2.
+Version 1.2. Tested on Tesla TV since 2026-12-13, with no reported sudden loud sounds.
 
 ## Start here
 
 | You have | Go to |
 |---|---|
-| **An Android TV or Google TV** (MediaTek, like the tested Tesla) | [Quick start](#quick-start): one APK, three adb commands. |
-| **A TV box** (for example Amlogic) | [Supported devices](#supported-devices): the one box tried distorted. Do not install. |
+| **An Android TV or Google TV** (MediaTek, including the tested Tesla model) | [Quick start](#quick-start): one APK, three adb commands. |
+| **A TV box** (for example Amlogic) | [Supported devices](#supported-devices): the tested EON box experienced audio distortion. Do not install. |
 | **A TV with the built-in tuner, or Netflix** | [What it cannot level](#what-it-cannot-level). |
 | **Want to tune it, or know what was tested** | [Tuning over adb](docs/tuning.md), [Tested and known limits](docs/tested.md). |
 
@@ -32,7 +32,7 @@ Details: [Profiles and auto-level](docs/profiles.md).
 
 ## Quick start
 
-You need adb access to the TV (Developer options, USB or network debugging), and the TV must output PCM: Dolby passthrough and tunneled audio skip the effect. On the test TV, Digital Audio Out was set to PCM and "Dolby surround output" to Never. Android 9 or newer (minSdk 28).
+You need adb access to the TV (Developer options, USB or network debugging), and the TV must output PCM: Dolby passthrough and tunneled audio skip the effect. On the tested TV, Digital Audio Out was set to PCM and "Dolby surround output" to Never. Android 9 or newer (minSdk 28).
 
 Get `tv-leveler-1.2.apk` from the [latest release](https://github.com/lukumaki/android-tv-volume-leveler/releases/latest), then:
 
@@ -55,40 +55,40 @@ One panel over the bottom of whatever is playing: five cards (Off, Light, Auto, 
 | **Night** | Quiet night viewing | 20 dB |
 | **Dialogue** | Speech first | 12 dB |
 
-Auto is the one confirmed by ear. Light and Auto differ only in range and fallback makeup. More in [Profiles and auto-level](docs/profiles.md).
+Auto is the default profile and the one confirmed through testing. Light and Auto differ only in range and fallback makeup. More in [Profiles and auto-level](docs/profiles.md).
 
 ## Supported devices
 
 | Device | Status |
 |---|---|
-| **TV**: Tesla Q55E655GUS, Google TV on Android 14, MediaTek, HDMI ARC to a soundbar | **Works.** This is the only supported target. |
+| **TV**: Tesla Q55E655GUS, Google TV on Android 14, MediaTek, HDMI ARC to a soundbar | **Works.** This is the currently supported target. |
 | **TV box**: EON SDSTB02, Android 11, Amlogic | **Does not work. Do not install.** Sound distorts with any leveler build. See [TV box: EON SDSTB02](#tv-box-eon-sdstb02-amlogic-failed). |
 | Other TVs and boxes | Not tested. |
 
-There is one APK and one package. It is built and tuned for the TV row. No separate TV-box build exists.
+There is one APK and one package. The current build is designed and tuned for the supported TV configuration. No separate TV-box build exists.
 
 ### TV box: EON SDSTB02 (Amlogic), failed
 
-- Tried 2026-12-14. `DynamicsProcessing` on session 0 distorts by ear on this box in every build tried: multiband, pre-EQ and limiter each on their own, and all stages off. The box without any effect is clean.
+- Tested on 2026-12-14. `DynamicsProcessing` on session 0 produces audible distortion on this box in every tested build: multiband, pre-EQ and limiter each on their own, and all stages off. The box produces clean sound without any effect.
 - The time-resolution `DynamicsProcessing` variant is refused ("bad parameter value"). Only the frequency-resolution variant attaches.
 - The box's own equalizer and AVL attach cleanly but did not lift quiet parts at default settings. System `drc_mode` 0, 1 and 2 changed nothing audible.
 - Cause not found; the Amlogic audio effect library is the suspect. Details are in `SESSION_LOG.md` and `docs/eon_sdstb02_map.md`.
-- State left on the box: TV Leveler and all test packages removed.
+- After testing, TV Leveler and all test packages were removed from the box.
 
 ## What it cannot level
 
-- Netflix on the test TV. During a movie its audio played on a direct output (PCM stereo, hardware AV sync flag), the mixer holding the effect was idle and the meter read nothing. PCM output, surround set to Never and the Netflix surround flag at 0 did not change that. One title, read from dumpsys, not checked by ear. The app may still show it is leveling.
-- Live TV from the built-in tuner. The tuner app plays tunneled and the TV's own audio chain sends it to the outputs without passing Android's mixer. Verified with the soundbar on HDMI ARC (audio topology and by ear); TV-speaker output not tested.
-- The TV's own Auto Volume does not work over ARC. It exists only in the speaker and headphone chains (confirmed by ear on the soundbar). For this, the realistic option is a hardware compressor between TV and soundbar.
+- **Netflix on the tested TV.** During a movie its audio played on a direct output (PCM stereo, hardware AV sync flag), while the mixer holding the effect was idle and the meter read nothing. PCM output, surround set to Never and the Netflix surround flag at 0 did not change that. This was observed for one title through dumpsys; audible behavior was not independently verified. The app may still show that it is leveling.
+- **Live TV from the built-in tuner.** The tuner app uses tunneled playback, and the TV's own audio chain sends it to the outputs without passing through Android's mixer. This was verified with the soundbar on HDMI ARC (audio topology and audible behavior); TV-speaker output has not been tested.
+- **The TV's own Auto Volume does not work over ARC.** It is available only in the speaker and headphone chains, not the soundbar output. For this configuration, the realistic option is a hardware compressor between the TV and soundbar.
 
 ## Questions people ask
 
 | Question | Answer |
 |---|---|
-| **Which profile for watching TV?** | Auto. It is the default and the one confirmed by ear. |
+| **Which profile for watching TV?** | Auto. It is the default and the profile confirmed through testing. |
 | **Does it send any data?** | No. No INTERNET permission, no analytics. The microphone permission (`RECORD_AUDIO`) is only for the Visualizer that measures loudness; nothing is recorded. |
 | **Will a firmware update break it?** | Possibly. Session-0 effects are deprecated in Android. See [known limits](docs/tested.md#known-limits). |
-| **What was actually tested?** | [docs/tested.md](docs/tested.md). Verified-on-TV facts are kept apart from documented-only ones. |
+| **What has actually been tested?** | [docs/tested.md](docs/tested.md). Verified-on-TV facts are kept apart from documented-only ones. |
 | **How do I make a release?** | [docs/release.md](docs/release.md). |
 
 ## Restoring your TV
