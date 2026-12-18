@@ -13,6 +13,7 @@ Verified on the test TV (Tesla Q55E655GUS, Google TV on Android 14, MediaTek, HD
 - Streaming apps are leveled: YouTube and Nova TV (live stream with commercials) heard by ear with this app.
 - Auto profile, confirmed by ear on a speech-then-music clip: no noticeable jump or drop when the music starts.
 - Night profile: seen in the service log over a commercial break (the loud start was pulled down within about a second).
+- 1.2 release APK on the TV (2026-12-18 20:06, fresh install after removing the debug build): effect attached on session 0, meter running in the log, overlay shows Auto and LEVELING. Not yet heard by ear.
 - The 1.1 overlay at 1080p, over the home screen: no cut-off text, focus on the active card, closes by itself.
 - Opening the app again while the overlay is open restarts its 8 s timer (tested 2026-12-18 with a second launch 5 s after the first: still open at 10 s, closed by itself afterwards).
 

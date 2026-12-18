@@ -5,9 +5,9 @@
 
 **A volume leveler ("night mode") for Android TV. No root, no network permission, no analytics.** It evens out quiet dialogue and loud scenes for apps that play through Android's normal audio mixer, so you stop reaching for the remote when an ad or a scene gets loud.
 
-![TV Leveler 1.1 overlay on a 1080p TV](docs/screenshots/tv-leveler-overlay.png)
+![TV Leveler 1.2 overlay on a 1080p TV](docs/screenshots/tv-leveler-overlay.png)
 
-Used daily on the maintainer's Tesla TV since 2026-12-13, no reports of sudden loud sounds. Version 1.1.
+Used daily on the maintainer's Tesla TV since 2026-12-13, no reports of sudden loud sounds. Version 1.2.
 
 ## Start here
 
@@ -34,10 +34,10 @@ Details: [Profiles and auto-level](docs/profiles.md).
 
 You need adb access to the TV (Developer options, USB or network debugging), and the TV must output PCM: Dolby passthrough and tunneled audio skip the effect. On the test TV, Digital Audio Out was set to PCM and "Dolby surround output" to Never. Android 9 or newer (minSdk 28).
 
-Get `tv-leveler-1.1.apk` from the [latest release](https://github.com/lukumaki/android-tv-volume-leveler/releases/latest), then:
+Get `tv-leveler-1.2.apk` from the [latest release](https://github.com/lukumaki/android-tv-volume-leveler/releases/latest), then:
 
 ```
-adb install tv-leveler-1.1.apk
+adb install tv-leveler-1.2.apk
 adb shell pm grant org.lukumaki.tvleveler android.permission.RECORD_AUDIO
 adb shell am start -n org.lukumaki.tvleveler/.MainActivity
 ```

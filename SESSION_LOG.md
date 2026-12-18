@@ -1,5 +1,11 @@
 # Session Log
 
+## 2026-12-18: release 1.2
+- **Actions Taken:** version 1.2 (code 4). 67 tests pass; release built with lint, signed with the 1.0 key (cert SHA-256 25563e54...), no INTERNET permission, new labels inside. Tag v1.2, release `tv-leveler-1.2.apk`. TV: uninstalled the debug build (different signature, settings were defaults), installed the release, granted RECORD_AUDIO, restarted the service.
+- **Results (verified on TV):** versionName 1.2 / code 4, effect on session 0, meter running in the log, overlay shows Auto and LEVELING with the new labels. Not heard by ear yet.
+- **Open Issues:** the release build is not debuggable, so stored settings can no longer be read with `run-as` on the TV (use the overlay or the log).
+- **Next Step:** listen on YouTube and a film; then decide about Light for YouTube.
+
 ## 2026-12-18: labels and repo structure
 - **Actions Taken:** profile labels: Light "Music, YouTube", Auto "TV, Films, Series" (`Params.PRESET_FOR`, README, docs). README is now a landing page in the order of Gathin23/cleanyourtv (Start here, How it works, Quick start, What you get, Supported devices, Questions, Restoring, Contributing); detail moved to `docs/profiles.md`, `tested.md`, `controls.md`, `tuning.md`. Added `CONTRIBUTING.md`, `SECURITY.md`, issue forms (bug, device report), PR template, `.github/workflows/ci.yml`. Screenshot recaptured with the new labels; new build installed on the TV (settings kept).
 - **Results:** 67 unit tests pass; relative links checked. CI workflow not run (only parsed as YAML).

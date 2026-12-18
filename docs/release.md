@@ -1,6 +1,6 @@
 # Release steps
 
-The release APK is signed with the same key as 1.0, so it updates an installed 1.0 or 1.1 release in place. The key and its password file are kept outside the repo (`~/.android-keys/`, never committed; `*.jks` is git-ignored).
+The release APK is signed with the same key as 1.0, so it updates any earlier release in place. The key and its password file are kept outside the repo (`~/.android-keys/`, never committed; `*.jks` is git-ignored).
 
 1. Bump `versionCode` and `versionName` in `app/build.gradle`. Run `./gradlew testDebugUnitTest`.
 2. Build the release with network access: `./gradlew assembleRelease` (without `--offline`; the release lint check needs the `lint-gradle` library). **If the build fails, stop.** The old `app-release-unsigned.apk` stays in `app/build/outputs/apk/release/` and will be signed as if it were new (this happened once, caught only by the file size).
