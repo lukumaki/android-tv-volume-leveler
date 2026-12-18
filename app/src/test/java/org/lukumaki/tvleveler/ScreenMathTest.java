@@ -65,13 +65,6 @@ public class ScreenMathTest {
     }
 
     @Test
-    public void ticksAreRangeHalfZeroHalfRange() {
-        assertArrayEquals(new int[] {-6, -3, 0, 3, 6}, ScreenMath.ticks(6f));
-        assertArrayEquals(new int[] {-12, -6, 0, 6, 12}, ScreenMath.ticks(12f));
-        assertArrayEquals(new int[] {-20, -10, 0, 10, 20}, ScreenMath.ticks(20f));
-    }
-
-    @Test
     public void tenthDbRoundsWithoutMinusZero() {
         assertEquals("+0.0", String.format(java.util.Locale.ROOT, "%+.1f", ScreenMath.tenthDb(-0.04f)));
         assertEquals("-2.8", String.format(java.util.Locale.ROOT, "%+.1f", ScreenMath.tenthDb(-2.76f)));

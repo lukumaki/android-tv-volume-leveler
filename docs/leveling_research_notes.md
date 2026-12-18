@@ -9,6 +9,9 @@ Sources: the maintainer's pasted research (a static compressor design, speaker E
 - With the compressor makeup at 0, music read about -18 LUFS and was heard as quieter than speech. Light (-16 dB, 2:1) lowered it less than Auto (-22 dB, 3:1). Heard by the maintainer, backed by the meter log.
 - The meter reading did not rise with the applied gain (same dialogue read about -33 LUFS at +12 dB and about -30 at +6 dB): the meter reads before the gain. Indicated, not proven (two moments of one clip).
 - YouTube reports CONTENT_TYPE_MOVIE even while playing music (one app, one TV).
+- Seen by the maintainer (2026-12-13): videos in the Google TV player report movie; music in the YouTube Music app reports music.
+- Netflix (2026-12-13, one movie, test TV): direct PCM output with the HW_AV_SYNC flag, so it skips the session-0 effect; meter NaN.
+- Attaching to Netflix's own session is ruled out (checked in Android 14 source, not tried on the TV): AudioFlinger rejects effects on DIRECT threads, MODIFY_AUDIO_ROUTING is signature|privileged|role (no pm grant), and other apps' session ids are hidden. No tunnel property found in getprop on the test TV.
 
 ## Take (adopt)
 1. Compressor as a peak catcher in all four profiles: ratio about 2:1, attack about 40 ms, release about 400 ms, knee about 12 dB, higher threshold. First test by ear: threshold -10 dB, ratio 2:1, knee 12 dB on Auto.

@@ -17,18 +17,20 @@
 ## Session Learnings (auto-updated by handoff)
 
 ### Implicit Rules
-- adb to TV works from terminal (device listed by adb devices); keep address/serial out of committed files; adb pull of vendor files denied, use adb shell cat > file
-- Scratch: libs, venv (capstone, pyelftools), armdump.py, decompiled DvbTvInputService in session scratchpad only; may be cleared
-- Dumpsys: media.audio_flinger prints APAF pipeline topology, per-pipeline filter lists, and HAL KVP command log; media.audio_policy lists devices
-- Chain table file on TV: /vendor/tvconfig/bsp/chip/mt5873/audio/model_1/apaf_config/Apaf/ApafPipelineStrategy.conf
-- Revert AQ_DigitalOut to Auto: content update sounddb input_source --bind common:s:Auto --where _id=5; effect on: --ez enabled true on local.dialoguemode .DialogueService; AQ_AVC off: --bind common:s:Off --where _id=9
-- Commit only when asked; git identity lukumaki noreply; no INTERNET permission
+- Stack: Java Android app (minSdk 28, targetSdk 34), Gradle wrapper offline builds with ANDROID_HOME=$HOME/Android/Sdk
+- TV adb target: not recorded here (this file is tracked in a public repo); read it from `adb devices`
+- Scratchpad for scratch/test builds: /tmp/claude-1000/s/283618817077/scratchpad; not project
+- CLAUDE.md: Claude runs adb itself; state each TV-changing command with its revert first; read-only commands need no ask
+- CLAUDE.md: commit only when asked; git identity lukumaki noreply; no INTERNET permission; keep device IPs out of committed files
+- Revert pattern: settings put global <key> <old>; pm uninstall <pkg>; am start-foreground-service -n org.lukumaki.tvleveler/.LevelerService --ez enabled true
+- Leveler intent extras: preset (0 Light, 1 Auto, 2 Night, 3 Dialogue), enabled, restart, lim_thr, comp_*, lift, bass_cut, input_gain
+- Session-0 effects on mixer show as registered/enabled columns in dumpsys media.audio_flinger; Visualizer on session 0 is leveler meter
 
 ### Key Decisions
-- Decision: treat built-in tuner over ARC as unreachable in software — Reason: ARC/SPDIF effect chains hold no leveller, chain file is root-owned vendor file, tuner app hard-codes tunneling
-- Decision: no TV setting changes this session — Reason: user said no reverts/changes unless needed
-- Decision: Claude runs adb on the TV itself, never asks user — Reason: user correction twice; project CLAUDE.md line 8 edited
-- Decision: record verified-on-TV vs static-only separately in docs 2h/2i — Reason: project rule
-- Decision: remaining realistic paths are app-based leveling for mixer sources (YouTube, Nova TV) and hardware compressor between TV and soundbar — Reason: analogue out absent, ARC chain has no leveller
+- Decision: keep leveler stopped on EON box with settings Auto — Reason: distorts on Light, Dialogue and every test build; clean state is baseline
+- Decision: test on same app before uninstall/install — Reason: user chose app2 swap only after same-app tests; later uninstalled all test apps at user request
+- Decision: revert box changes stepwise, verify each via settings get or dumpsys — Reason: CLAUDE.md requires reversible TV settings with revert stated
+- Decision: test builds use separate package org.lukumaki.tvleveler.mbctest — Reason: keeps installed leveler intact while bisecting
+- Decision: treat encoded_surround_output as read-only check after finding 0 vs 1 mismatch — Reason: value changed unexplained between 2026-12-13 and 2026-12-14; doc updated, not overwritten
 
 <!-- handoff:learnings:end -->

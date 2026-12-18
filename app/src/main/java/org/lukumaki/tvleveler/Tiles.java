@@ -1,11 +1,8 @@
 package org.lukumaki.tvleveler;
 
-import android.app.Activity;
 import android.content.Context;
 import android.content.pm.PackageManager;
-import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.LayerDrawable;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.os.Build;
@@ -13,7 +10,7 @@ import android.provider.Settings;
 import android.text.TextUtils;
 import android.widget.TextView;
 
-/** Stateless parts of the screen: shapes, text views, and what the TV reports (route, board check). */
+/** Stateless parts of the screen: shapes, text views, and what the TV reports (route, setup warning). */
 final class Tiles {
     private static final String[] CONFLICTING = {"local.dialoguemode", "org.steadyvolume.tv"};
 
@@ -31,15 +28,6 @@ final class Tiles {
         d.setCornerRadius(dp(c, radiusDp));
         d.setStroke(dp(c, strokeDp), strokeColor);
         return d;
-    }
-
-    /** Puts a 4 dp white focus ring around a background, so focus never hides the teal active edge. */
-    static Drawable focusRing(Context c, Drawable inner, int radiusDp) {
-        LayerDrawable l = new LayerDrawable(new Drawable[] {inner,
-                box(c, radiusDp, 4, c.getColor(R.color.focus), 0)});
-        int in = dp(c, 4);
-        l.setLayerInset(0, in, in, in, in);
-        return l;
     }
 
     /** One-line text; too long ends in an ellipsis instead of growing the screen. */
@@ -63,33 +51,26 @@ final class Tiles {
         return RouteInfo.from(types, soc());
     }
 
-    /** Info dialog text: output lines, tone trim note, then the board check lines with text markers. */
-    static String infoText(Activity a, boolean attached, boolean control) {
-        RouteInfo route = route(a);
-        StringBuilder sb = new StringBuilder(route.routeName).append('\n').append(a.getString(R.string.output_apps));
-        if (route.tunerNotCovered) sb.append('\n').append(a.getString(R.string.output_tuner));
-        sb.append("\n\n").append(a.getString(R.string.tone_detail)).append('\n');
-
+    /** The first thing wrong with the setup (surround mode, system sounds, a second leveler), or empty. */
+    static String warning(Context c, boolean attached, boolean control) {
         BoardCheck.Inputs in = new BoardCheck.Inputs();
         in.socMaker = soc();
         in.effectAttached = attached;
         in.effectHasControl = control;
         in.surroundMode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-                ? a.getSystemService(AudioManager.class).getEncodedSurroundMode() : -1;
-        in.systemSounds = Settings.System.getInt(a.getContentResolver(), Settings.System.SOUND_EFFECTS_ENABLED, -1);
+                ? c.getSystemService(AudioManager.class).getEncodedSurroundMode() : -1;
+        in.systemSounds = Settings.System.getInt(c.getContentResolver(), Settings.System.SOUND_EFFECTS_ENABLED, -1);
         for (String pkg : CONFLICTING) {
             try {
-                a.getPackageManager().getPackageInfo(pkg, 0);
+                c.getPackageManager().getPackageInfo(pkg, 0);
                 in.conflictingPackages.add(pkg);
             } catch (PackageManager.NameNotFoundException ignored) {
                 // not installed: nothing to report
             }
         }
         for (BoardCheck.Line l : BoardCheck.evaluate(in)) {
-            int mark = l.level == BoardCheck.Level.OK ? R.string.board_ok
-                    : l.level == BoardCheck.Level.WARN ? R.string.board_warn : R.string.board_unknown;
-            sb.append('\n').append(a.getString(R.string.board_line, a.getString(mark), l.text));
+            if (l.level == BoardCheck.Level.WARN) return l.text;
         }
-        return sb.toString();
+        return "";
     }
 }

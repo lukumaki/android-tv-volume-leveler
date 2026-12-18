@@ -15,7 +15,8 @@ import android.util.Log;
  * so it processes audio from every app.
  *
  * A volume leveler, not a dialogue enhancer: the 3 compressor bands share one setting so the tone stays as mixed.
- * Chain: input gain -> optional tone trims (Bass, Voice; flat by default) -> 3-band compressor -> peak limiter.
+ * Chain: input gain -> optional tone trims (Bass, Voice; flat by default) -> 3-band compressor with a gentle
+ * noise gate -> peak limiter.
  */
 final class DspEngine {
     static final String TAG = "TVLeveler";
@@ -32,6 +33,17 @@ final class DspEngine {
         return Math.max(MIN_TOTAL_GAIN, Math.min(MAX_TOTAL_GAIN, offsetDb + adjustmentDb));
     }
 
+    // Noise gate: source sound below GATE_DB is turned down further, gently. Starting values, tune by ear.
+    static final float GATE_DB = -60f;
+    private static final float GATE_EXPANDER = 2f;
+    private static final float GATE_STEP_DB = 3f; // re-send the bands only when the input gain moved this far
+
+    /** The gate sits after the input gain, so it moves with it: lifted hiss is still under the threshold. */
+    static float gateThreshold(float inputGainDb) {
+        return Math.max(-90f, GATE_DB + inputGainDb);
+    }
+
+    private float gatedAtGain;
     private DynamicsProcessing dp;
     private String status = "Not started";
     // Auto-level state, applied on top of Params without changing them. Main thread only.
@@ -50,7 +62,9 @@ final class DspEngine {
             return;
         }
         try {
-            dp.setInputGainAllChannelsTo(totalInputGain(last.inputGain, adjustmentDb));
+            float gain = totalInputGain(last.inputGain, adjustmentDb);
+            dp.setInputGainAllChannelsTo(gain);
+            if (Math.abs(gain - gatedAtGain) >= GATE_STEP_DB) applyBands(last);
         } catch (Throwable t) {
             Log.e(TAG, "input gain failed", t);
         }
@@ -114,13 +128,7 @@ final class DspEngine {
             }
             dp.setPreEqAllChannelsTo(eq);
 
-            Mbc mbc = new Mbc(true, true, MBC_CUTOFFS.length);
-            float[][] b = Params.mbcBands(p);
-            for (int i = 0; i < MBC_CUTOFFS.length; i++) {
-                if (meterActive) b[i][4] = 0f; // the meter's input gain does the lifting; stored makeup is the fallback
-                mbc.setBand(i, band(MBC_CUTOFFS[i], b[i][0], b[i][1], b[i][2], b[i][3], b[i][4]));
-            }
-            dp.setMbcAllChannelsTo(mbc);
+            applyBands(p);
 
             // Linked stereo limiter so the image doesn't wander on one-sided peaks.
             dp.setLimiterAllChannelsTo(new Limiter(true, true, 0, 1f, 60f, 10f, p.limThr, 0f));
@@ -133,10 +141,22 @@ final class DspEngine {
         }
     }
 
+    private void applyBands(Params p) {
+        gatedAtGain = totalInputGain(p.inputGain, adjustmentDb);
+        Mbc mbc = new Mbc(true, true, MBC_CUTOFFS.length);
+        float[][] b = Params.mbcBands(p);
+        for (int i = 0; i < MBC_CUTOFFS.length; i++) {
+            if (meterActive) b[i][4] = 0f; // the meter's input gain does the lifting; stored makeup is the fallback
+            mbc.setBand(i, band(MBC_CUTOFFS[i], b[i][0], b[i][1], b[i][2], b[i][3], b[i][4],
+                    gateThreshold(gatedAtGain)));
+        }
+        dp.setMbcAllChannelsTo(mbc);
+    }
+
     private static MbcBand band(float cutoff, float attack, float release, float ratio,
-                                float threshold, float makeup) {
+                                float threshold, float makeup, float gate) {
         return new MbcBand(true, cutoff, attack, release, ratio, threshold,
-                12f /* knee */, -90f /* gate off */, 1f /* no expander */, 0f, makeup);
+                12f /* knee */, gate, GATE_EXPANDER, 0f, makeup);
     }
 
     void release() {

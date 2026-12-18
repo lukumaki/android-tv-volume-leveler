@@ -1,27 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Near-black screen, dark grey panels and cards. -->
-    <color name="bg">#FF0D1014</color>
-    <color name="panel">#FF151A21</color>
-    <color name="panel_edge">#FF262D36</color>
-    <color name="card">#FF1C222A</color>
-    <color name="card_edge">#FF323A45</color>
+    <!-- See-through dark panel over the picture. -->
+    <color name="panel">#EE11161D</color>
+    <color name="panel_edge">#FF2D3748</color>
+    <color name="card">#FF18202C</color>
+    <color name="card_edge">#FF2D3748</color>
+    <color name="card_focus">#FF1E293B</color>
+    <color name="card_active">#FF132A3E</color>
 
-    <!-- Active profile card: teal edge, teal glow at the top (opaque, so the outline casts the teal shadow). -->
-    <color name="teal">#FF2DD4BF</color>
-    <color name="teal_glow">#FF225D5C</color>
-
-    <!-- Focus ring (white) and tone adjust mode (light blue edge, blue fill). -->
-    <color name="focus">#FFFFFFFF</color>
-    <color name="adjust_edge">#FF8FD3FF</color>
-    <color name="adjust_fill">#FF1E5AA8</color>
+    <!-- Light blue: countdown line, focus ring, gain bar, active mark. -->
+    <color name="accent">#FF38BDF8</color>
+    <color name="accent_dim">#FF0EA5E9</color>
 
     <color name="text_primary">#FFFFFFFF</color>
-    <color name="text_secondary">#FFA3ACB8</color>
-    <color name="text_warn">#FFFFC857</color>
+    <color name="text_secondary">#FF94A3B8</color>
+    <color name="text_warn">#FFF59E0B</color>
 
-    <!-- Badge when leveling is active, and the gain bar fill. -->
-    <color name="green">#FF3DDC84</color>
-    <color name="green_fill">#1F3DDC84</color>
-    <color name="bar_track">#FF2A313B</color>
+    <!-- Badge while leveling is active. -->
+    <color name="green">#FF6EE7B7</color>
+    <color name="green_fill">#FF064E3B</color>
+    <color name="bar_track">#FF1E293B</color>
 </resources>

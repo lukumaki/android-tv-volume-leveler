@@ -2,45 +2,16 @@
 <resources>
     <string name="app_name">TV Leveler</string>
 
-    <string name="badge">%1$s · %2$s</string>
-    <string name="badge_active">Leveling active</string>
-    <string name="badge_off">Off</string>
+    <string name="badge_active">● LEVELING</string>
+    <string name="badge_off">● OFF</string>
     <string name="badge_problem">Not working: %1$s</string>
     <string name="status_not_running">service not running yet</string>
-    <string name="profile_line">Profile: %1$s</string>
-    <string name="profile_loudness">Profile: %1$s · Loudness about %2$d LUFS</string>
-    <string name="profile_quiet">Profile: %1$s · Loudness: no reading (quiet)</string>
-    <string name="info">Info</string>
-    <string name="close">Close</string>
 
-    <string name="panel_strength">LEVELING STRENGTH</string>
     <string name="card_off">Off</string>
-    <string name="card_off_for">Sound passes through unchanged</string>
+    <string name="card_off_for">TV sound as it is</string>
     <string name="check">✓</string>
 
-    <string name="panel_gain">GAIN REDUCTION / BOOST</string>
-    <string name="agc_gain">AGC gain: %1$+.1f dB</string>
-    <string name="tick_db">%1$+d dB</string>
-    <string name="tick_zero">0 dB</string>
+    <string name="agc_gain">gain %1$+.1f dB</string>
     <string name="strip_off">Leveler off</string>
-    <string name="meter_no_permission">Level meter off: allow the microphone permission</string>
-
-    <string name="voice">Voice</string>
-    <string name="bass">Bass</string>
-    <string name="tone_control">%1$s   %2$s</string>
-    <string name="voice_value">%1$+.0f dB</string>
-    <string name="bass_value">%1$+.0f dB</string>
-    <string name="bass_off">off</string>
-    <string name="adjust_value">◀ %1$s ▶</string>
-
-    <string name="hint">D-pad ◀▶ Select · OK Confirm · BACK Exit</string>
-    <string name="hint_adjusting">◀▶ Change · OK or BACK Done</string>
-
-    <string name="output_apps">Apps and streaming: covered</string>
-    <string name="output_tuner">Built-in TV tuner channels: not covered</string>
-    <string name="tone_detail">Tone trims (optional). Voice: about 2 to 4 kHz (centre about 2.8 kHz). Bass: below 160 Hz.</string>
-    <string name="board_ok">✓ OK</string>
-    <string name="board_warn">⚠ Check</string>
-    <string name="board_unknown">\? Unknown</string>
-    <string name="board_line">%1$s: %2$s</string>
+    <string name="meter_no_permission">Meter needs the microphone permission</string>
 </resources>

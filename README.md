@@ -1,10 +1,28 @@
 # TV Leveler
 
-Version 1.0. Working on the maintainer's TV (one device tested so far).
+Version 1.1 (overlay). Used daily on the maintainer's Tesla TV since 2026-12-13 with no reports of sudden loud sounds. The published download is still 1.0; 1.1 is built from source (see Build and install).
 
-![TV Leveler main screen on a 1080p TV](docs/screenshots/tv-leveler-cards.png)
+![TV Leveler 1.0 main screen on a 1080p TV](docs/screenshots/tv-leveler-cards.png)
 
 TV Leveler is a volume leveler ("night mode") for Android TV. It evens out quiet dialogue and loud scenes for apps that play through Android's normal audio mixer. It attaches Android's `DynamicsProcessing` effect to the global output mix (audio session 0). No root, no network permission, no analytics.
+
+## Supported devices
+
+| Device | Status |
+|---|---|
+| **TV**: Tesla Q55E655GUS, Google TV on Android 14, MediaTek, HDMI ARC to a soundbar | **Works.** This is the only supported target. |
+| **TV box**: EON SDSTB02, Android 11, Amlogic | **Does not work. Do not install.** Sound distorts with any leveler build. See below. |
+| Other TVs and boxes | Not tested. |
+
+There is one APK and one package. It is built and tuned for the TV row. No separate TV-box build exists.
+
+### TV box: EON SDSTB02 (Amlogic), failed
+
+- Tried 2026-12-14. `DynamicsProcessing` on session 0 distorts by ear on this box in every build tried: multiband, pre-EQ and limiter each on their own, and all stages off. The box without any effect is clean.
+- The time-resolution `DynamicsProcessing` variant is refused ("bad parameter value"). Only the frequency-resolution variant attaches.
+- The box's own equalizer and AVL attach cleanly but did not lift quiet parts at default settings. System `drc_mode` 0, 1 and 2 changed nothing audible.
+- Cause not found; the Amlogic audio effect library is the suspect. Details are in `SESSION_LOG.md` and `docs/eon_sdstb02_map.md`.
+- State left on the box: TV Leveler and all test packages removed.
 
 ## Download
 
@@ -30,36 +48,42 @@ Verified on the test TV (Tesla Q55E655GUS, Google TV on Android 14, MediaTek, HD
 
 - The effect attaches to audio session 0 (1 effect, enabled, seen in `dumpsys media.audio_flinger`).
 - It runs as a foreground service (`specialUse`).
+- Daily use, 2026-12-13 to 2026-12-18 (5 days): 1.1 (code 3) installed, usage stats show 45 launches, the service is running with the effect registered and enabled on session 0. Heard by ear in daily use: no sudden loud sounds.
+- Reboot: after a TV reboot the service came back by itself (service age matched the uptime of 13 h on 2026-12-18). On 2026-12-18 18:53 the TV was updated to the current source (1.1, includes the 2026-12-17 fix that releases the effect while off): 72 unit tests passed, install kept the Auto setting, the effect is registered and enabled on session 0 again. Not yet heard by ear after the update.
 - Streaming apps are leveled: YouTube and Nova TV (live stream with commercials) heard by ear with this app.
 - Auto profile, confirmed by ear on a speech-then-music clip: no noticeable jump or drop when the music starts.
 - Night profile: seen in the service log over a commercial break (the loud start was pulled down within about a second).
-- The cards screen at 1080p: no cut-off text, focus ring and active-card glow visible.
+- The 1.1 overlay at 1080p, over the home screen: no cut-off text, focus on the active card, closes by itself.
 
 Not tested:
 
 - The Light and Dialogue profiles with the current leveling rules.
-- A full remote walk of every control, the Info dialog, 4K and large font sizes.
+- The overlay over a playing app (whether YouTube or Nova TV pause), a remote walk of the cards, 4K and large font sizes.
+- The noise gate, by ear.
 - Operator apps such as Magenta TV and Vodafone TV (not installed on the test TV). Some may play tunneled and bypass the effect.
-- Other devices (a Xiaomi TV box and a Nova TV box are not yet tested).
+- Other devices. A Xiaomi TV box and a Nova TV box are not yet tested. The EON box (Amlogic) failed, see Supported devices.
 - The TV's own speakers with this effect.
 - Remote key mapping (see below).
-- Effect returns after a reboot or an app update (BOOT_COMPLETED to specialUse foreground service): implemented but not tested on the TV.
+- Effect returns after an app update. Only the reboot case is verified.
 
 ## What it cannot level
 
+- Netflix on the test TV. During a movie its audio played on a direct output (PCM stereo, hardware AV sync flag), the mixer holding the effect was idle and the meter read nothing. PCM output, surround set to Never and the Netflix surround flag at 0 did not change that. One title, read from dumpsys, not checked by ear. The app may still show it is leveling.
 - Live TV from the built-in tuner. The tuner app plays tunneled and the TV's own audio chain sends it to the outputs without passing Android's mixer. Verified with the soundbar on HDMI ARC (audio topology and by ear); TV-speaker output not tested.
 - The TV's own Auto Volume does not work over ARC. It exists only in the speaker and headphone chains (confirmed by ear on the soundbar). For this, the realistic option is a hardware compressor between TV and soundbar.
 
 ## Profiles
 
-Fresh-install default: Auto. Numbers are starting values, to be tuned by ear. Limiter: -2 dBFS. The compressor is only a peak catcher; the loudness meter does the leveling. Three identical compressor bands (crossovers 250 Hz and 4 kHz), attack 40 ms, release 400 ms, knee 12 dB for all four. Makeup is used only when the meter is not running, and is kept below the range so this fallback does not push into the limiter. Lift fraction is the share of the gap to the target that auto-level lifts (cuts are always full). When an update changes the profile table (stored-settings version, now 3), stored values are replaced by the new profile values once, keeping the stored profile index clamped to the four. Auto is confirmed by ear and Night checked in the log; Light and Dialogue are not yet heard.
+Fresh-install default: Auto. Numbers are starting values, to be tuned by ear. Limiter: -2 dBFS. The compressor is only a peak catcher; the loudness meter does the leveling. Three identical compressor bands (crossovers 250 Hz and 4 kHz), attack 40 ms, release 400 ms, knee 12 dB for all four. A gentle noise gate (below -60 dBFS plus the current input gain, expander 2:1, a starting value) turns very quiet sound down further in every profile. Makeup is used only when the meter is not running, and is kept below the range so this fallback does not push into the limiter. Lift fraction is the share of the gap to the target that auto-level lifts (cuts are always full). When an update changes the profile table (stored-settings version, now 3), stored values are replaced by the new profile values once, keeping the stored profile index clamped to the four. Auto is confirmed by ear and Night checked in the log; Light and Dialogue are not yet heard.
 
 | Profile | For | Range dB | Threshold dB | Ratio | Makeup dB | Lift fraction | Voice | Bass |
 |---|---|---|---|---|---|---|---|---|
 | Light | Music and clips | 6 | -10 | 2:1 | 3 | 0.5 | 0 | 0 |
-| Auto | Films, series, YouTube | 12 | -10 | 2:1 | 5 | 0.5 | 0 | 0 |
-| Night | Watching quietly at night, noisy rooms | 20 | -16 | 3:1 | 8 | 0.75 | 0 | 0 |
-| Dialogue | Speech first: Auto plus clearer speech | 12 | -10 | 2:1 | 5 | 0.75 | +4 | -4 |
+| Auto | Films, YouTube | 12 | -10 | 2:1 | 5 | 0.5 | 0 | 0 |
+| Night | Quiet night viewing | 20 | -16 | 3:1 | 8 | 0.75 | 0 | 0 |
+| Dialogue | Speech first | 12 | -10 | 2:1 | 5 | 0.75 | +4 | -4 |
+
+**For watching TV through a streaming app (YouTube, Nova TV and similar), use Auto.** It is the default, it is the profile confirmed by ear, and it is the one the maintainer's Tesla TV has run since 2026-12-13 (stored `preset` = 1, read from the TV on 2026-12-18). Night is for quiet hours (stronger lift and cut, checked in the log only). Light and Dialogue are not heard yet, so they are not recommended.
 
 Voice and Bass use a 4-band pre-EQ with top edges 160, 2000, 4000 and 20000 Hz: Bass changes only below 160 Hz, Voice only 2 to 4 kHz.
 
@@ -100,21 +124,17 @@ Not tested on the TV: the fallback, whether the as-played scaling mode changes t
 
 ## Screen and controls
 
-One dark 16:9 screen, no scrolling, laid out in dp/sp for 960x540 dp (1080p and 4K) with about 48 dp side and 27 dp top and bottom margins. Checked by eye at 1080p; 4K is computed only.
+One panel over the bottom of whatever is playing, with the picture slightly dimmed behind it (laid out for 960x540 dp; checked by eye at 1080p, 4K is computed only).
 
-1. **Header:** "TV Leveler", then a status badge with the output and the leveler state, for example "HDMI ARC · Leveling active" (green edge only then), "HDMI ARC · Off" (grey) or "HDMI ARC · Not working: ..." (amber, with the reason). Under it "Profile: Auto", plus the loudness reading while the meter runs. **Info** (top right) opens a dialog with the output lines (what is covered, built-in tuner not covered), the tone trim bands and the board check lines (OK, Check, Unknown; it warns if `local.dialoguemode` or `org.steadyvolume.tv` is installed). Back closes it.
-2. **Leveling strength:** five cards, Off, Light, Auto, Night, Dialogue, each with an icon, the name and what it is for. The active card has a teal edge, a teal glow and a check mark. Off sends only `enabled=false`; another profile sends `preset` and `enabled=true`; the active card sends nothing, so Voice/Bass and adb-tuned values stay. Choosing the stored profile while Off sends only `enabled=true`, for the same reason.
-3. **Gain reduction / boost** (inside the strength panel): "AGC gain: -2.8 dB" while the meter runs, otherwise why it is off (for example "Level meter off: allow the microphone permission"). One bar with 0 dB in the middle, filling left for a cut and right for a boost, ticks at -range, -range/2, 0, +range/2, +range of the profile (Light 6, Auto 12, Night 20, Dialogue 12 dB). Empty when the meter is not running or leveling is off.
-4. **Tone row:** Voice (0 to +10 dB, about 2 to 4 kHz) and Bass (-12 to +6 dB, below 160 Hz), 1 dB steps, default 0. OK enters adjust mode (blue fill, light blue edge, arrows), Left/Right change the value, OK or Back leaves. Each sends only `lift` or `bass_cut`. Optional tone trims; the app is a level-evening leveler, not a dialogue enhancer.
-5. **Hint line:** "D-pad ◀▶ Select · OK Confirm · BACK Exit" (in adjust mode: "◀▶ Change · OK or BACK Done").
+1. **Countdown line:** the panel closes after 8 seconds without a key press, or with Back.
+2. **Top row:** "TV Leveler" and a badge ("LEVELING", "OFF", or in amber "Not working: ..." with the reason) on the left. An amber warning appears next to it when something is wrong: surround not set to Never (no stereo PCM), system sounds on, a second leveler installed. On the right: the output (for example "HDMI ARC"), the gain ("gain -2.8 dB", or why the meter is off) and a bar with 0 dB in the middle, spanning the profile's range.
+3. **Five cards:** Off, Light, Auto, Night, Dialogue, each with an icon, name and short description. The active card has a check mark and a filled background; focus has a thick blue edge. Off sends only `enabled=false`; another profile sends `preset` and `enabled=true`; the active card sends nothing, so adb-tuned values stay.
 
-Focus starts on the active card. Left/Right move along a row and stop at its ends; Up/Down go Info, cards, tone row. Up from the tone row and Down from Info land on the active card. The focused item has a 4 dp white ring and grows 5%, apart from the teal active edge. Back leaves adjust mode first, otherwise closes the app. The screen refreshes once a second while visible.
+Focus starts on the active card; Left/Right move along the row. Voice and Bass have no controls on screen any more: Dialogue carries its own +4 / -4, and `lift` / `bass_cut` can still be set over adb. Trims stored by 1.0 stay until a different profile is chosen.
 
-Long texts: the badge, profile line, gain text and tone labels stay on one line and end in "…"; card descriptions take up to two lines (the longest profile texts need both at font scale 1.0), then end in "…". The vertical budget leaves about 30 dp spare at font scale 1.0 and should still fit at 1.15; at larger font scales the hint line is cut off at the bottom first.
+The panel opens the same way from the app list or from a remote key that launches the app. On first start the app asks once for the microphone permission (`RECORD_AUDIO`, for the loudness meter); the adb grant above also works.
 
-On first start the app asks once for the microphone permission (`RECORD_AUDIO`, for the loudness meter). If it is granted, the meter starts at once; if it is denied, the app does not ask again until it is started anew, and the adb grant above still works.
-
-Remote: the test remote is a Bluetooth "Smart BLE Remote". Its AUDIO button arrives as consumer-control scan code 0x000c00a3 (KEY_UNKNOWN). The vendor key layout is unreadable without root. Reassigning a button needs a mapper app; this is pending.
+Remote: the test remote is a Bluetooth "Smart BLE Remote". Its AUDIO button arrives as consumer-control scan code 0x000c00a3 (KEY_UNKNOWN). The vendor key layout is unreadable without root. Reassigning a button needs a launcher or mapper that can launch `org.lukumaki.tvleveler` on that key; not yet tested.
 
 ## Build and install
 
@@ -168,7 +188,7 @@ Reverts:
 ## Known limits
 
 - Session-0 effects are deprecated in Android. A firmware update may break them.
-- Another app holding the effect conflicts with this one. After 2 failed re-attaches in a row the watchdog waits 60 s instead of 15 s between tries and the status badge says "Not working: Another app holds the audio effect"; it returns to 15 s once the effect has control again.
+- Another app holding the effect conflicts with this one. After 2 failed re-attaches in a row the watchdog waits 60 s instead of 15 s between tries and the badge says "Not working: Another app holds the audio effect"; it returns to 15 s once the effect has control again.
 - On Android 13+ the foreground notification may stay hidden: POST_NOTIFICATIONS is declared but not requested at runtime. The service still runs.
 - An update that changes the profile table (stored-settings version) replaces stored values with the new profile values once; adb-tuned values are lost then. Otherwise stored values survive an update.
 - The foreground notification says "TV Leveler running" even when leveling is switched off (the service stays up so the effect can be switched back on).

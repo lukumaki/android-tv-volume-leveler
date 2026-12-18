@@ -1,5 +1,96 @@
 # Session Log
 
+## 2026-12-18: TV install check, README split TV vs TV box
+- **Objective:** find how long the app has run on the Tesla TV; make the repo match what the TV runs.
+- **Actions Taken:** read-only adb: installed 1.1 (code 3), first install 2026-12-13 05:05, last update 07:59 (the 12-13 entry above says 1.0; the TV has 1.1). README now has a Supported devices table (Tesla TV works, EON box does not, no separate TV-box build), an EON failure section, and the verified daily use and reboot facts.
+- **Results (verified on TV):** service foreground since boot (uptime 13 h), effect registered and enabled on session 0, 45 launches. Maintainer reports no sudden loud sounds in 5 days.
+- **Later (18:53):** unit tests and debug build passed; installed the current source on the TV (`install -r`, settings kept: Auto, enabled). Effect re-attached to session 0. README now recommends Auto for streaming apps (stored preset 1 on the TV). Not heard by ear after the update.
+- **Open Issues:** the earlier `b0e0215` remark was wrong to attribute to the EON box: that commit is the effect-release fix and is now on the TV. Not committed. No release APK for 1.1.
+- **Next Step:** commit when asked; decide whether to publish a 1.1 release APK.
+
+## 2026-12-17: Audit fixes
+- **Objective:** Fix findings from the ponytail audit.
+- **Actions Taken:** Off releases the audio effect and the watchdog leaves it released; removed a LAN address from CLAUDE.md.
+- **Results:** 72/72 unit tests, debug build OK (scratch copy). Nothing committed.
+- **Open Issues:** Not installed or heard on a TV.
+- **Next Step:** Review and commit.
+
+## 2026-12-14: TV Leveler on EON box (SDSTB02): PENDING
+- **Goal:** make TV Leveler's session-0 effect work on this Amlogic Android 11 box, so night-mode leveling works beyond MediaTek.
+- **Tried:** leveler's own settings distort by ear on this box, every build. Simpler builds: limiter only, pre-EQ only, gain band only (+4 dB at 2 kHz). Only the frequency-resolution variant attaches. Box's own equalizer and AVL attach without distortion but don't lift quiet parts at default settings. Also tried: system `drc_mode` 0/1/2, VLC on test clips, RootlessJamesDSP (crashes here), Shizuku (not tested).
+- **Result:** cause of the distortion unknown. Gain band did not show the expected +4 dB lift at 2 kHz. Netflix unavailable: hidden app, not in Play Store.
+- **Box state at stop:** clean. TV Leveler, VLC, test apps and both Netflix packages removed. `drc_mode` 0; surround Auto (set by user at 01:41). No effects attached.
+- **Next, on Xiaomi TV box (2nd or 3rd gen):** check whether session-0 DP distorts there. Start with the frequency-resolution leveler build on Light, then the gain-only build. Check `dumpsys media.audio_flinger` and listen to the 10 s / 10 s clip.
+- **Clips and reverts:** test clips in `/tmp/claude-1000/s/283618817077/scratchpad/vlc/`. Revert commands are in the entries above.
+
+## 2026-12-14: EON box, box effects and VLC A/B (no level change)
+- **Objective:** find a simple session-0 effect the EON box accepts; check whether its own effects change level or distort.
+- **Results (by ear, VLC pink-noise clips):** Amlogic equalizer (`Hpeq`, id 507) and AVL (id 515) both attach to session 0 with default settings. No distortion on loud parts (up to -12 dBFS). Quiet parts (about -30 dBFS) at the same level with and without them: AVL does not level on this path with default settings.
+- **Ruled out:** DynamicsProcessing as the only route to distortion: the box's own effects do not distort. The DP time-resolution variant is refused on this box in every build tried (priority 0 and max, with/without pre-EQ, with/without 20 ms frames, limiter only). Only the frequency-resolution variant attaches.
+- **Caveat:** AVL's gain is not visible in the mixer dump, and its settings were not changed. "No level change" shows no audible effect at default settings, not that AVL is absent.
+- **Failed:** RootlessJamesDSP crashes on this box in its audio-capture setup (`AudioRecord.getMinFrameCount`, native abort). Uninstalled, permissions revoked. Shizuku route not tested.
+- **Box state:** test.dp and RootlessJamesDSP removed. VLC 3.7.1 (armeabi-v7a, checksum verified) installed, own EQ off, looping test clips in `/sdcard/Music/eq_test_*.mp3`.
+- **Revert:** `pm uninstall org.videolan.vlc`; `rm /sdcard/Music/eq_test_*.mp3`.
+- **Later:** system `drc_mode` (global, default 0) set to 1 and back. Quiet parts (-38 dBFS RMS) and loud (-30 dBFS RMS) in a 40 s clip: no level change at 0 or 1, no distortion at either. So neither AVL (default) nor `drc_mode` lifts quiet parts on this path. Quiet parts are audible at both settings.
+- **Next:** AVL and Hpeq settings are unreadable (vendor libs not readable from shell, no props). Choose: revert `drc_mode` to 0 and stop, or try another `drc_mode` value (2).
+- **Closed:** `drc_mode` 2 tried, phone meter: quiet parts 36–39 dB, not compared with loud. Set back to 0 (default). VLC uninstalled and `/sdcard/Music/eq_test_*.mp3` removed. Box has no test packages and `drc_mode` = 0.
+- **Cause found:** user changed it on the TV at 01:41 (audio policy log: FORCE_NONE at 01:41:13, i.e. Auto). Output still PCM 48 kHz stereo afterwards, underruns zero.
+- **Open:** `encoded_surround_output` is 0 (Auto), not the 1 (Never) we set earlier today.
+- **DRM (corrects an earlier lead):** MediaDrm reports Widevine CDM 16.0.1, security level L1 (verified on the box with a probe app). My earlier reading of the vendor folder (no streaming Widevine plugin) was wrong. L1 is needed for Netflix HD but doesn't prove Netflix verification. The Netflix ESN is still unread: the app is hidden and needs an account. Probe app `test.dp` is still installed; remove with `pm uninstall test.dp`. HAL warning at 01:41:14 (`aml_audio_output_routing: cur outport:2 unsupport`). Revert to Never if wanted: `settings put global encoded_surround_output 1`.
+
+## 2026-12-14: EON box, no-effect baseline and test builds
+- **Result (by ear, YouTube):** clean with no effect enabled on session 0 (SoundWave's six effects registered but disabled). Distorted with any leveler build that runs Dynamics Processing, including all stages off (multiband, pre-EQ, limiter), and with the time-resolution variant at 20 ms frames.
+- **Ruled out:** multiband stage, pre-EQ and limiter as the sole cause. Visualizer (the Play Store app also uses one and is clean).
+- **Not resolved:** the time-resolution test failed to attach ("bad parameter value" from the effect's engine setup), so that variant is untested.
+- **Also (same day):** SoundWave's effects could not be switched on (likely paid); bass boost app (`ru.g000sha256.bass_booster`) never attached an effect to the mixer; YouTube clean in both cases.
+- **Box state at stop:** TV Leveler and test build force-stopped; test build still installed. Bass boost app running. App2 removed. Play Store app and SoundWave stopped.
+- **Later, 2026-12-14:** user toggled the TV's HDMI output switch around 00:11 (HDMI route released 00:11:26, recreated 00:12:03). The switch reads `db_id_audio_output_device_hdmi_out_enable` = 0. Its earlier value was not recorded. Tests before 00:11 may not match tests after it.
+- **Stopped here** at user's request. Open: which stage or setting causes the distortion; time-resolution variant untested (attach failed).
+
+## 2026-12-13: EON box distortion bisect (app-independent)
+- **Result (by ear, YouTube, Tesla speakers and SoundDeck):** distorted with TV Leveler on Light, Dialogue, and Dialogue with compressor off, EQ flat, makeup 0, limiter 0 dB. Clean with the leveler off. Also distorted with app2 (other codebase, same DynamicsProcessing on session 0, default Balanced).
+- **Ruled out:** Tesla sound processing, HDMI volume (22 vs 15), global digital_audio_format (1 vs 0). Both have no effect.
+- **Points to:** a session-0 DynamicsProcessing effect on this box, not the app code or its auto-level. Hypothesis: the box audio path (HAL or Dolby) mishandles the effect. Not proven.
+- **Box state:** TV Leveler stopped (settings Auto, enabled, mic granted). App2 installed and running. Revert app2: pm uninstall com.example.tvsoundleveler.
+- **Next:** user running checks. README should list EON as failing on Light until resolved.
+
+## 2026-12-13: EON box, Light profile corrupts sound (by ear)
+- **Objective:** fix corrupted sound on YouTube through the EON box to the Tesla speakers.
+- **Actions:** restarted the leveler on Light (`restart=true`, same profile); then switched it off (`enabled=false`).
+- **Results (verified by ear):** with Light and auto-level running, the sound was corrupted. With the leveler off, it is clean. At the time, auto-level added about +4 dB of input gain (meter about -29 LUFS, range 6 dB). So the leveler's Light path causes it.
+- **Not checked:** the cause. Possible: the auto-level gain pushing the effect's input hard, or the limiter. Not tested: Light with auto-level off, Auto, Night.
+- **Changed on the box:** leveler switched off (stored `enabled=false`, Light kept). Still running as a service. Revert: `am start-foreground-service -n org.lukumaki.tvleveler/.LevelerService --ez enabled true`.
+- **Next:** decide whether to test Light with auto-level off, or leave the leveler off until the cause is found.
+
+## 2026-12-13: EON box YouTube routing check (mixer path confirmed)
+- **Objective:** routing check on the EON box, YouTube in place of Netflix (not installed there).
+- **Actions:** read-only audio, HDMI, EDID and package checks. EDID blob unreadable without root (not used). Launched YouTube to the front, guest mode, play via audio only. Paused and went home afterwards.
+- **Results (verified):** YouTube audio sits on the MIXER with the leveler's Dynamics Processing enabled on it; the mixer was writing to HDMI with it. Video stayed white, so only audio was checked. Sink is `EDLTV`, so HDMI goes to a TV.
+- **Open:** leveler gain on this audio not checked by ear or meter. Netflix path still untested (not installed).
+- **Changed on the box:** YouTube foreground and playback (now paused); back to the launcher. No settings changed.
+- **Next:** decide whether to check the leveler's gain by ear on the Tesla speakers, or install Netflix yourself.
+
+## 2026-12-13: EON box recorded as second test device
+- **Objective:** record the EON box (second test device) and what it can be checked for.
+- **Actions:** read-only adb checks only (getprop, dumpsys audio, settings get, soundfx listing, package list). Nothing changed on the box.
+- **Results (verified over adb):** EON SDSTB02, Android 11, board `ohm`. HDMI is the active output in the audio dump; ARC not confirmed. `encoded_surround_output` = 0; meaning not confirmed on this box. `libdynproc.so` present. Leveler app not installed.
+- **Changed on the EON box (user approved):** installed the debug build (versionName 1.1, versionCode 3, uncommitted code) and granted RECORD_AUDIO. Not launched. Revert: `adb -s <box>:5555 uninstall org.lukumaki.tvleveler` (also removes its settings).
+- **Open:** confirm the surround value in the box's sound menu. Run the Netflix check (launch the app, play Netflix, read `dumpsys media.audio_flinger`).
+- **Note:** the 2026-12-13 prior-art fork recommendation (`docs/prior_art_comparison.md`) is superseded: the project already has its own app.
+
+## 2026-12-13: Netflix bypass found; TV box check next
+- **Objective:** see which apps the leveler actually processes on the TV.
+- **Actions:** read-only audio dumps (ARC, then internal speakers); opened the factory menu; enabled TV sound settings on request.
+- **Results:** Nova TV and YouTube go through the mixer. Netflix is tunneled (DIRECT + HW_AV_SYNC) and skips the app, on ARC and on speakers. Noted in README and research notes.
+- **TV settings left changed (undo in this order):** Dolby Volume Leveler off; sound style back to Basic (now User); Dolby audio processing off.
+- **Open:** none of the TV processing heard by ear.
+- **Next:** on a TV box (HDMI or optical out only), play Netflix and check `dumpsys media.audio_flinger` for DIRECT/HW_AV_SYNC vs MIXER, plus the leveler's meter.
+
+## 2026-12-13: 1.1 overlay screen and noise gate (uncommitted)
+- **Actions:** after comparing with a second app, replaced the full screen with a bottom overlay (five cards, gain bar, 8 s countdown); removed Voice/Bass controls and Info; added a noise gate; installed on the test TV.
+- **Results:** 71 tests and lint pass; overlay seen on the TV over the home screen.
+- **Open:** AUDIO key in launcher, overlay over playing apps, gate by ear, 1.1 release.
+
 ## 2026-12-13: version 1.0, repository made public
 - **Actions:** cards screen installed and seen on the TV; versionName 1.0; README updated with screenshot; history scanned for identifiers; pushed; visibility set to public at the maintainer's request.
 - **Open:** Light/Dialogue unheard, reboot start, other devices, remote mapping, review minors.

@@ -11,9 +11,9 @@ final class Params {
     // Same order as PRESET_NAMES: the undertitle shown under each profile.
     static final String[] PRESET_FOR = {
             "Music and clips",
-            "Films, series, YouTube",
-            "Watching quietly at night, noisy rooms",
-            "Speech first: Auto plus clearer speech"};
+            "Films, YouTube",
+            "Quiet night viewing",
+            "Speech first"};
     // Pre-EQ band top edges (Hz); gains come from eqGains. Bass only below 160 Hz, Voice only 2 to 4 kHz.
     static final float[] EQ_CUTOFFS = {160f, 2000f, 4000f, 20000f};
     static final String[] FLOAT_KEYS = {

@@ -28,12 +28,6 @@ final class ScreenMath {
         return new int[] {Math.min(50, p), Math.max(50, p)};
     }
 
-    /** Tick values under the bar: -range, -range/2, 0, +range/2, +range (whole dB). */
-    static int[] ticks(float rangeDb) {
-        int r = Math.round(rangeDb), h = Math.round(rangeDb / 2f);
-        return new int[] {-r, -h, 0, h, r};
-    }
-
     /** Rounds to 0.1 dB for display; -0.04 becomes 0.0, never -0.0. */
     static float tenthDb(float v) {
         return Math.round(v * 10f) / 10f;
